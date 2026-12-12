@@ -4,9 +4,16 @@ NETWORK-DEEP — Deep Network Penetration Framework
 Run: python3 Skills/network-deep/scripts/network_deep.py <target> <action>
 Actions: arp, dns, tunnel, scan, pivot
 """
-import sys, subprocess, shlex
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+from scope_guard import require_authorized_network, require_authorized_target
 
 def arp_poison(gateway, target):
+    gateway = require_authorized_network(gateway)
+    target = require_authorized_network(target)
     print(f"[*] ARP poisoning: {gateway} -> {target}")
     return [
         f"echo 1 > /proc/sys/net/ipv4/ip_forward",
@@ -15,6 +22,8 @@ def arp_poison(gateway, target):
     ]
 
 def dns_spoof(target_domain, spoof_ip):
+    target_domain = require_authorized_target(target_domain)
+    spoof_ip = require_authorized_network(spoof_ip)
     print(f"[*] DNS spoofing: {target_domain} -> {spoof_ip}")
     return [
         f"echo '{spoof_ip} {target_domain}' >> /etc/hosts",
@@ -23,6 +32,7 @@ def dns_spoof(target_domain, spoof_ip):
     ]
 
 def tunnel_pivot(target_net):
+    target_net = require_authorized_network(target_net)
     print(f"[*] Creating pivot tunnel to {target_net}")
     return [
         f"ssh -L 9090:{target_net}:80 user@{target_net}",
@@ -31,6 +41,7 @@ def tunnel_pivot(target_net):
     ]
 
 def deep_scan(target_net):
+    target_net = require_authorized_network(target_net)
     print(f"[*] Deep scan: {target_net}")
     cmds = [
         f"nmap -sS -sU -O -p- {target_net} -oA deep_scan",
