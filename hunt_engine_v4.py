@@ -14,7 +14,7 @@ import hashlib
 import shutil
 from datetime import datetime
 from pathlib import Path
-from scope_guard import require_authorized_target, require_authorized_url
+from scope_guard import require_authorized_target, require_authorized_url, require_intrusive_tests
 
 ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().parent)).expanduser()
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
@@ -173,6 +173,7 @@ class BugCrusher:
         return endpoints
     
     def scan(self, target):
+        require_intrusive_tests()
         target = require_authorized_target(target)
         print(f"\n[*] === SCAN: {target} ===")
         t0 = time.time()
@@ -187,6 +188,7 @@ class BugCrusher:
         return self.findings
     
     def _nuclei_scan(self, target):
+        require_intrusive_tests()
         target = require_authorized_target(target)
         self.recon_results["subdomains"] = [require_authorized_target(host) for host in self.recon_results.get("subdomains", [])]
         nuclei_bin = shutil.which("nuclei")
@@ -226,6 +228,7 @@ class BugCrusher:
             print(f"[!] Nuclei failed: {e}")
     
     def _payload_scan(self, target):
+        require_intrusive_tests()
         target = require_authorized_target(target)
         print("[*] Testing custom payloads...")
         
@@ -241,6 +244,7 @@ class BugCrusher:
                 self._test_payload(endpoint["url"], v["payload"], v["category"])
     
     def _test_payload(self, url, payload, category):
+        require_intrusive_tests()
         url = require_authorized_url(url)
         test_params = ["id", "q", "query", "search", "page", "name", "url", "next", "data", "callback"]
         
@@ -273,6 +277,7 @@ class BugCrusher:
     
     def _test_graphql(self, url):
         """Test GraphQL endpoint."""
+        require_intrusive_tests()
         url = require_authorized_url(url)
         introspection_query = '{"query":"{ __schema { queryType { name } } }"}'
         try:
