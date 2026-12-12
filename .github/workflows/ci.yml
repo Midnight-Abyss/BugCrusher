@@ -28,6 +28,7 @@ jobs:
           Skills/blind-hunter/scripts/blind_test_engine.py
           Skills/graphql-assassin/scripts/graphql_assassin.py
           Skills/session-hijacker/scripts/session_hijacker.py
+          Skills/physical-ops/scripts/physical_ops.py
           tests/test_scope_guard.py tests/test_active_entrypoint_guards.py
       - name: Run authorization scope tests
         run: python -m unittest discover -s tests -p 'test_scope_guard.py' -v
