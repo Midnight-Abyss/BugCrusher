@@ -19,7 +19,7 @@ import os
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-from scope_guard import require_authorized_url
+from scope_guard import require_authorized_url, require_intrusive_tests
 from typing import Optional, Callable
 
 class BlindTester:
@@ -65,6 +65,7 @@ class BlindTester:
     
     def test_payload(self, param: str, payload: str, baseline: dict) -> dict:
         """Test a single payload using blind inference."""
+        require_intrusive_tests()
         result = {
             'payload': payload,
             'param': param,
@@ -141,6 +142,7 @@ class BlindTester:
     
     def run_blind_scan(self, params: list, categories: list = None) -> list:
         """Run blind scan across parameters using all relevant vectors."""
+        require_intrusive_tests()
         conn = sqlite3.connect(self.db_path)
         
         query = "SELECT * FROM vectors WHERE fitness_score >= 0.3"
