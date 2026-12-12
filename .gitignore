@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime databases, sessions, logs and reports
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+*.log
+hunt_reports/
+workspace/
+data/
+recon_cache.db
