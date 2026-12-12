@@ -178,7 +178,7 @@ class DNP3Scanner:
     """DNP3 protocol scanner"""
     
     def __init__(self, target):
-        self.target = target
+        self.target = authorized_host(target)
         self.port = 20000
         self.results = {"devices": [], "vulnerabilities": []}
     
@@ -228,11 +228,11 @@ class S7Exploiter:
     
     @staticmethod
     def test_auth_bypass(target, slot=1, rack=0):
-        target = authorized_host(target)
         """
         Test CVE-2020-15700: S7-1200/1500 auth bypass
         Based on Nathan Brubaker's research
         """
+        target = authorized_host(target)
         print(f"\n[*] Testing S7 auth bypass on {target}")
         
         # Build S7COMM connection request with manipulated session
@@ -266,11 +266,11 @@ class S7Exploiter:
     
     @staticmethod
     def test_s7plus_anti_replay(target):
-        target = authorized_host(target)
         """
         Test S7CommPlus anti-replay manipulation
         Based on Elsevier IJOCIP 2021 research
         """
+        target = authorized_host(target)
         print(f"\n[*] Testing S7CommPlus anti-replay on {target}")
         
         # The anti-replay mechanism has known weaknesses
@@ -390,10 +390,11 @@ def nmap_ics(target):
     print(f"\n[*] Running Nmap ICS scan on {target}")
     
     scripts = ["modbus-discover", "s7-enumerate", "enip-info", "dnp3-info"]
+    target_label = target.replace("/", "_").replace(":", "_")
     cmd = [
         "nmap", "-p", "102,502,44818,1911,2404,20547",
         "-sV", "--script", ",".join(scripts),
-        "-oA", f"{WORKSPACE}/nmap_ics_{target}", target
+        "-oA", f"{WORKSPACE}/nmap_ics_{target_label}", target
     ]
     
     try:
