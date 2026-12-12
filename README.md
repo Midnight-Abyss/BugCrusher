@@ -9,9 +9,13 @@ Before using any active hunt or reconnaissance entrypoint, configure both variab
 ```sh
 export BUGCRUSHER_AUTHORIZED_SCOPE="lab.example"
 export BUGCRUSHER_SCOPE_ACK="I_HAVE_WRITTEN_AUTHORIZATION"
+
+# Required for Nmap/network scans; replace with the exact authorized lab range.
+export BUGCRUSHER_AUTHORIZED_CIDRS="192.0.2.0/24"
+export BUGCRUSHER_CIDR_ACK="I_HAVE_WRITTEN_AUTHORIZATION_FOR_NETWORKS"
 ```
 
-The domain guard rejects URLs, IP literals, ports, wildcard entries and domains outside the allowlist. URL-based tools validate the parsed hostname; IP/SCADA tools require a separate narrow CIDR allowlist. Active reconnaissance and intrusive probes also require `BUGCRUSHER_ENABLE_INTRUSIVE_TESTS=true` and `BUGCRUSHER_INTRUSIVE_TEST_ACK=I_HAVE_APPROVED_INTRUSIVE_TESTS`. High-risk browser credential inspection requires its own separate acknowledgement. Redirect following is disabled in guarded HTTP probes. CI validates these boundaries and compiles the guarded entrypoints; CI does not scan external targets.
+The domain guard rejects URLs, IP literals, ports, wildcard entries and domains outside the allowlist. URL-based tools validate the parsed hostname; IP/SCADA tools require a separate narrow CIDR allowlist. Nmap additionally resolves the authorized hostname once, requires every returned address to fit the CIDR allowlist, and passes literal IP addresses to Nmap so it cannot silently re-resolve the hostname. Targets with mixed in-scope/out-of-scope DNS answers or more than eight addresses are rejected. Active reconnaissance and intrusive probes also require `BUGCRUSHER_ENABLE_INTRUSIVE_TESTS=true` and `BUGCRUSHER_INTRUSIVE_TEST_ACK=I_HAVE_APPROVED_INTRUSIVE_TESTS`. High-risk browser credential inspection requires its own separate acknowledgement. Redirect following is disabled in guarded HTTP probes. CI validates these boundaries and compiles the guarded entrypoints; CI does not scan external targets.
 
 ## Local setup
 
