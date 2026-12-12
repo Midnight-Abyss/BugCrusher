@@ -10,6 +10,7 @@ ACKNOWLEDGEMENT = "I_HAVE_WRITTEN_AUTHORIZATION"
 NETWORK_ACKNOWLEDGEMENT = "I_HAVE_WRITTEN_AUTHORIZATION_FOR_NETWORKS"
 INTRUSIVE_ACKNOWLEDGEMENT = "I_HAVE_APPROVED_INTRUSIVE_TESTS"
 BROWSER_ACKNOWLEDGEMENT = "I_HAVE_APPROVED_BROWSER_CREDENTIAL_TESTS"
+PHYSICAL_ACKNOWLEDGEMENT = "I_HAVE_APPROVED_PHYSICAL_TESTS"
 
 
 def normalize_domain(value: str) -> str:
@@ -156,4 +157,15 @@ def require_browser_credential_tests(environ=None) -> None:
     ):
         raise PermissionError(
             "Browser credential extraction is disabled. Set the explicit enable flag and acknowledgement."
+        )
+
+
+def require_physical_tests(environ=None) -> None:
+    env = os.environ if environ is None else environ
+    if (
+        env.get("BUGCRUSHER_ENABLE_PHYSICAL_TESTS") != "true"
+        or env.get("BUGCRUSHER_PHYSICAL_TEST_ACK") != PHYSICAL_ACKNOWLEDGEMENT
+    ):
+        raise PermissionError(
+            "Physical security test checklists are disabled. Set the explicit enable flag and acknowledgement."
         )
