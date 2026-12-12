@@ -5,7 +5,7 @@ Passive + active subdomain/port discovery
 """
 import sys, sqlite3, subprocess, time, hashlib, datetime, socket, os
 from pathlib import Path
-from scope_guard import require_authorized_target
+from scope_guard import require_authorized_target, require_authorized_network
 
 ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().parent)).expanduser()
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
@@ -35,7 +35,7 @@ def passive_recon(target):
     return found
 
 def port_scan(host, ports=PORTS):
-    host = require_authorized_target(host)
+    host = require_authorized_network(host)
     print(f"[*] Port scanning: {host}")
     open_ports = []
     for port in ports:
@@ -70,8 +70,11 @@ def main():
     subs = passive_recon(target)
     
     for sub, ip in subs[:5]:
-        ports = port_scan(ip)
-    
+        try:
+            port_scan(ip)
+        except PermissionError as exc:
+            print("[!] Active port scan skipped for", sub, ":", exc)
+
     store_recon(target, subs, [])
     print(f"[*] Recon complete: {len(subs)} subdomains found")
 
