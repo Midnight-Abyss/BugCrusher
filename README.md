@@ -11,7 +11,7 @@ export BUGCRUSHER_AUTHORIZED_SCOPE="lab.example"
 export BUGCRUSHER_SCOPE_ACK="I_HAVE_WRITTEN_AUTHORIZATION"
 ```
 
-The scope guard rejects URLs, IP literals, ports, wildcard entries and domains outside the allowlist. CI validates the authorization guard and compiles the guarded entrypoints; CI does not scan external targets.
+The domain guard rejects URLs, IP literals, ports, wildcard entries and domains outside the allowlist. URL-based tools validate the parsed hostname; IP/SCADA tools require a separate narrow CIDR allowlist. Intrusive payload tests, high-volume GraphQL probes, network pivot actions and browser-cookie inspection each require separate explicit acknowledgements. Redirect following is disabled in guarded HTTP probes. CI validates these boundaries and compiles the guarded entrypoints; CI does not scan external targets.
 
 ## Local setup
 
