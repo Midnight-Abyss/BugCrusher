@@ -7,13 +7,20 @@ import subprocess
 import json
 import sys
 import os
+import ipaddress
+import socket
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-from scope_guard import require_authorized_target, require_authorized_url, require_intrusive_tests
+from scope_guard import (
+    require_authorized_target,
+    require_authorized_url,
+    require_authorized_network,
+    require_intrusive_tests,
+)
 
 
 def authorized_url(target):
@@ -28,6 +35,35 @@ def authorized_host(target):
         return urlsplit(require_authorized_url(target)).hostname
     except ValueError:
         return require_authorized_target(target)
+
+def resolve_authorized_network_addresses(host):
+    """Resolve once, validate every address against the separate CIDR allowlist."""
+    try:
+        records = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise PermissionError(f"Unable to resolve authorized target {host}.") from exc
+
+    addresses = set()
+    for record in records:
+        try:
+            address = ipaddress.ip_address(record[4][0])
+        except (ValueError, IndexError, TypeError) as exc:
+            raise PermissionError("DNS returned an invalid network address.") from exc
+        if getattr(address, "scope_id", None):
+            raise PermissionError("Scoped IPv6 addresses are not accepted for network scans.")
+        addresses.add(address)
+
+    if not addresses:
+        raise PermissionError("Authorized target did not resolve to an address.")
+    if len(addresses) > 8:
+        raise PermissionError("Target resolved to more than 8 addresses; narrow the authorized target.")
+
+    # Reject the entire target if any DNS answer falls outside the approved CIDRs.
+    normalized = sorted(addresses, key=lambda item: (item.version, int(item)))
+    for address in normalized:
+        require_authorized_network(str(address))
+    return normalized
+
 
 TOOLS = {
     "nmap": "/usr/bin/nmap",
@@ -50,14 +86,27 @@ class ExecutionHive:
     
     def run_nmap(self, target, mode="full"):
         require_intrusive_tests()
-        target = authorized_host(target)
-        print(f"[*] Nmap scanning {target}...")
+        host = authorized_host(target)
+        addresses = resolve_authorized_network_addresses(host)
         args = ["-sV", "-sC", "-O"] if mode == "full" else ["-T4", "-F"]
-        r = subprocess.run([TOOLS["nmap"], "-oX", "-"] + args + [target], capture_output=True, text=True, timeout=600)
-        self.results["nmap"] = r.stdout.split("\n")
-        print(f"[*] Nmap done: {len(self.results['nmap'])} lines")
+        output = []
+
+        for address in addresses:
+            print(f"[*] Nmap scanning approved address {address}...")
+            command = [TOOLS["nmap"], "-oX", "-"]
+            if address.version == 6:
+                command.append("-6")
+            command.extend(args)
+            command.append(str(address))
+            result = subprocess.run(
+                command, capture_output=True, text=True, timeout=600
+            )
+            output.extend(result.stdout.splitlines())
+
+        self.results["nmap"] = output
+        print(f"[*] Nmap done: {len(output)} lines across {len(addresses)} approved address(es)")
         return self.results["nmap"]
-    
+
     def run_nuclei(self, target):
         require_intrusive_tests()
         target = authorized_url(target)
