@@ -49,6 +49,7 @@ class ExecutionHive:
         print(f"[*] Execution Hive v5 ready")
     
     def run_nmap(self, target, mode="full"):
+        require_intrusive_tests()
         target = authorized_host(target)
         print(f"[*] Nmap scanning {target}...")
         args = ["-sV", "-sC", "-O"] if mode == "full" else ["-T4", "-F"]
@@ -58,6 +59,7 @@ class ExecutionHive:
         return self.results["nmap"]
     
     def run_nuclei(self, target):
+        require_intrusive_tests()
         target = authorized_url(target)
         print(f"[*] Nuclei scanning {target}...")
         out_file = f"/tmp/nuclei_{datetime.now().strftime('%s')}.jsonl"
@@ -81,6 +83,7 @@ class ExecutionHive:
         return findings
     
     def run_dalfox(self, target):
+        require_intrusive_tests()
         target = authorized_url(target)
         print(f"[*] Dalfox XSS scanning {target}...")
         out_file = f"/tmp/dalfox_{datetime.now().strftime('%s')}.json"
@@ -112,6 +115,7 @@ class ExecutionHive:
         return self.results["sqlmap"]
     
     def run_ffuf(self, target):
+        require_intrusive_tests()
         target = authorized_url(target).rstrip("/")
         print(f"[*] Ffuf fuzzing {target}...")
         wordlists = ["/usr/share/wordlists/dirb/common.txt", "/usr/share/wordlists/rockyou.txt"]
