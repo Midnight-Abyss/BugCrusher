@@ -15,6 +15,7 @@ import hashlib
 import shutil
 from datetime import datetime
 from pathlib import Path
+from scope_guard import require_authorized_target
 
 TARGETS_FILE = "/home/workspace/BugCrusher/targets.md"
 VECTOR_DB = "/home/workspace/BugCrusher/vector_db.sqlite"
@@ -78,6 +79,7 @@ class BugCrusher:
         return targets
     
     def recon(self, target):
+        target = require_authorized_target(target)
         print(f"\n[*] === RECON: {target} ===")
         t0 = time.time()
         self.recon_results = {"subdomains": [], "ips": [], "technologies": [], "endpoints": []}
@@ -165,6 +167,7 @@ class BugCrusher:
         return endpoints
     
     def scan(self, target):
+        target = require_authorized_target(target)
         print(f"\n[*] === SCAN: {target} ===")
         t0 = time.time()
         
