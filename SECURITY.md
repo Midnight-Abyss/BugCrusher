@@ -40,3 +40,6 @@ Runtime databases, session records, logs, generated reports, local workspaces an
 - Guarded HTTP clients disable automatic redirect following. Redirect destinations must be separately validated before any follow-up request.
 - The execution-hive SQLMap entrypoint requires the intrusive-test acknowledgement; its default profile uses low risk/level settings.
 - These guards are code-level authorization controls, not a substitute for egress filtering, written engagement rules, or operator supervision.
+
+- Physical-security checklist output requires `BUGCRUSHER_ENABLE_PHYSICAL_TESTS=true` and `BUGCRUSHER_PHYSICAL_TEST_ACK=I_HAVE_APPROVED_PHYSICAL_TESTS`. The checklist generator does not emit HID payloads, shell commands or covert-entry methods.
+- The bounty submission helper is draft-only. It performs no provider API calls and marks every generated report `submitted=false`.
