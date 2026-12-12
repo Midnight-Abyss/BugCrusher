@@ -107,7 +107,7 @@ def require_authorized_network(target: str, environ=None) -> str:
         )
     try:
         requested = ipaddress.ip_network(target, strict=False)
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         raise ValueError("Network target must be an IP address or CIDR.") from exc
 
     minimum_prefix = 24 if requested.version == 4 else 64
