@@ -1,0 +1,36 @@
+# BugCrusher Upgrade Roadmap
+
+## Objective
+Keep active security testing restricted to explicitly authorized assets, then make the workflow reproducible, bounded and portable.
+
+## Priority map (each tier ordered easiest → hardest)
+
+### P0 — Authorization and data safety
+1. Require an explicit authorized-domain allowlist and acknowledgement before active reconnaissance. **Implemented for hunt/recon entrypoints.**
+2. Reject out-of-scope domains, IP literals, URLs, ports and wildcard entries. **Implemented and tested.**
+3. Ignore local runtime databases, logs, reports, workspaces and credentials for future untracked files. **Implemented; existing tracked artifacts remain.**
+4. Review tracked runtime/session artifacts locally and decide on credential rotation and history cleanup. **Operator action required.**
+5. Audit every direct skill/script entrypoint; the scope guard is not yet proven to cover every bundled tool.
+
+### P1 — Engagement controls
+1. Add scope expiry, evidence of authorization and target provenance to each run.
+2. Add per-target request, concurrency and time budgets.
+3. Enforce outbound allowlists at the network boundary, not only in argument validation.
+4. Add a global stop control, cancellation propagation and tamper-evident audit logs.
+
+### P2 — Portability and quality
+1. Replace hard-coded workspace paths with configurable project/data roots. **Implemented for primary hunt and recon entrypoints.**
+2. Add deterministic unit tests for target parsing, tool arguments, timeouts and cancellation.
+3. Add structured findings with CWE/CVSS references and reproducible evidence.
+4. Add adapter contracts for scanner tools and OS-specific behavior.
+
+### P3 — Advanced orchestration
+1. Add sandboxed tool workers with least-privilege identities.
+2. Add reproducible scan plans and human approval gates.
+3. Add multi-agent coordination only after scope, budget and stop controls are enforced everywhere.
+
+## Non-linear implementation workflow
+Complete a safety boundary before adding another active tool. Continue independent test, portability and reporting work when an integration is blocked. Never run a scan as part of CI; CI validates the guardrails only.
+
+## Exit criteria
+Every active execution path enforces written scope, budgets and a stop condition; local state is not committed; findings are reproducible and attributable.
