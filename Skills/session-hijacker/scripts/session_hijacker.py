@@ -17,7 +17,7 @@ from datetime import datetime
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-from scope_guard import require_authorized_target, require_authorized_url, require_browser_credential_tests
+from scope_guard import require_authorized_target, require_authorized_url, require_browser_credential_tests, require_intrusive_tests
 from typing import Dict, List, Optional
 
 class SessionHijacker:
@@ -98,6 +98,7 @@ class SessionHijacker:
     
     def test_auth_bypass(self, target: str, endpoint: str, method="GET") -> Dict:
         """Test if auth is properly enforced."""
+        require_intrusive_tests()
         target = require_authorized_url(target)
         if not endpoint.startswith("/") or endpoint.startswith("//"):
             raise ValueError("Endpoint must be a relative path.")
@@ -122,6 +123,7 @@ class SessionHijacker:
     
     def test_idor(self, target: str, endpoint: str, resource_ids: List[int]) -> List[Dict]:
         """Test for IDOR - access other users resources."""
+        require_intrusive_tests()
         target = require_authorized_url(target)
         if not endpoint.startswith("/") or endpoint.startswith("//"):
             raise ValueError("Endpoint must be a relative path.")
@@ -164,10 +166,14 @@ class SessionHijacker:
             cookies_found = len(self.extract_from_browser(domain))
         except PermissionError:
             cookies_found = 0
+        try:
+            auth_bypass = self.test_auth_bypass(target, "/admin")
+        except PermissionError as exc:
+            auth_bypass = {"skipped": str(exc)}
         results = {
             "target": target, "timestamp": datetime.now().isoformat(),
             "cookies_found": cookies_found,
-            "auth_bypass": self.test_auth_bypass(target, "/admin"),
+            "auth_bypass": auth_bypass,
             "findings": []
         }
         print(f"[*] Cookies: {results['cookies_found']} | Auth bypass: {results['auth_bypass']}")
