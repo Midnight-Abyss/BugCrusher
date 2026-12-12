@@ -28,7 +28,6 @@ def authorized_host(target):
         raise ValueError("This scanner requires one authorized IP address; use nmap-ics for an approved CIDR.")
     return str(network.network_address)
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(REPO_ROOT / "data"))).expanduser()
 WORKSPACE = str(DATA_DIR / "workspace" / "scada")
 Path(WORKSPACE).mkdir(parents=True, exist_ok=True)
