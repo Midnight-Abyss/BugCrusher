@@ -17,10 +17,12 @@ from datetime import datetime
 from pathlib import Path
 from scope_guard import require_authorized_target
 
-TARGETS_FILE = "/home/workspace/BugCrusher/targets.md"
-VECTOR_DB = "/home/workspace/BugCrusher/vector_db.sqlite"
-REPORTS_DIR = "/home/workspace/BugCrusher/hunt_reports"
-WORKSPACE = "/home/workspace/BugCrusher/workspace"
+ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().parent)).expanduser()
+DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
+TARGETS_FILE = str(ROOT_DIR / "targets.md")
+VECTOR_DB = str(DATA_DIR / "vector_db.sqlite")
+REPORTS_DIR = str(DATA_DIR / "hunt_reports")
+WORKSPACE = str(DATA_DIR / "workspace")
 
 # Tool paths
 TOOLS = {
