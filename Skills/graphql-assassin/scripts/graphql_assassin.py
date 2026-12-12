@@ -14,7 +14,7 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-from scope_guard import require_authorized_url
+from scope_guard import require_authorized_url, require_intrusive_tests
 
 class GraphQLAssassin:
     def __init__(self, target: str):
@@ -46,7 +46,8 @@ class GraphQLAssassin:
         return {}
     
     def batch_attack(self, query_template: str, iterations: int = 100) -> Dict:
-        """Batch query attack - extract data beyond rate limits."""
+        """Bounded batch-load test; requires explicit intrusive-test approval."""
+        require_intrusive_tests()
         iterations = max(1, min(int(iterations), 10))
         batch = [{"id": i, "json": {"query": query_template}} for i in range(iterations)]
         start = time.time()
@@ -64,7 +65,8 @@ class GraphQLAssassin:
         return {"bypassed": False}
     
     def alias_abuse(self, field: str, count: int = 10) -> Dict:
-        """Alias-based rate limit control test with a bounded request size."""
+        """Bounded alias-load test; requires explicit intrusive-test approval."""
+        require_intrusive_tests()
         count = max(1, min(int(count), 10))
         alias_query = " ".join([f"alias{i}: {field}" for i in range(count)])
         query = {"query": f"{{ {alias_query} }}"}
@@ -124,6 +126,13 @@ class GraphQLAssassin:
                 "desc": f"SDL enumeration found types: {types}", "types": types})
         return types
     
+    @staticmethod
+    def _run_intrusive_probe(function, *args):
+        try:
+            return function(*args)
+        except PermissionError as exc:
+            return {"skipped": str(exc)}
+
     def full_assault(self) -> Dict:
         """Run full GraphQL attack suite."""
         print(f"[*] GraphQL Assassin: {self.endpoint}")
@@ -132,8 +141,8 @@ class GraphQLAssassin:
             "schema": self.introspect() != {},
             "sdl_types": self.sdl_enum(),
             "trace": self.trace_test(),
-            "batch": self.batch_attack("{ __typename }", 5),
-            "alias": self.alias_abuse("__typename", 5),
+            "batch": self._run_intrusive_probe(self.batch_attack, "{ __typename }", 5),
+            "alias": self._run_intrusive_probe(self.alias_abuse, "__typename", 5),
             "findings": self.findings
         }
         print(f"[*] Findings: {len(self.findings)}")
