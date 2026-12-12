@@ -63,7 +63,7 @@ class ExecutionHive:
         target = authorized_url(target)
         print(f"[*] Nuclei scanning {target}...")
         out_file = f"/tmp/nuclei_{datetime.now().strftime('%s')}.jsonl"
-        r = subprocess.run([TOOLS["nuclei"], "-u", target, "-jsonl", "-silent", "-je", out_file], capture_output=True, text=True, timeout=300)
+        r = subprocess.run([TOOLS["nuclei"], "-u", target, "-jsonl", "-silent", "-je", out_file, "-rate-limit", "10", "-timeout", "5", "-retries", "1", "-disable-redirects"], capture_output=True, text=True, timeout=300)
         findings = []
         try:
             with open(out_file) as f:
@@ -87,7 +87,7 @@ class ExecutionHive:
         target = authorized_url(target)
         print(f"[*] Dalfox XSS scanning {target}...")
         out_file = f"/tmp/dalfox_{datetime.now().strftime('%s')}.json"
-        r = subprocess.run([TOOLS["dalfox"], "url", target, "-o", out_file], capture_output=True, text=True, timeout=300)
+        r = subprocess.run([TOOLS["dalfox"], "url", target, "-o", out_file, "--worker", "5", "--timeout", "10"], capture_output=True, text=True, timeout=300)
         findings = []
         try:
             with open(out_file) as f:
@@ -108,7 +108,7 @@ class ExecutionHive:
         target = authorized_url(target)
         require_intrusive_tests()
         print(f"[*] Sqlmap testing {target}...")
-        r = subprocess.run([TOOLS["sqlmap"], "-u", target, "--batch", "--level=3", "--risk=3"], capture_output=True, text=True, timeout=600)
+        r = subprocess.run([TOOLS["sqlmap"], "-u", target, "--batch", "--level=1", "--risk=1"], capture_output=True, text=True, timeout=600)
         if "vulnerable" in r.stdout.lower() or "is likely vulnerable" in r.stdout.lower():
             self.results["findings"].append({"type": "SQLi", "severity": "critical", "url": target})
         self.results["sqlmap"] = r.stdout.split("\n")
@@ -121,7 +121,7 @@ class ExecutionHive:
         wordlists = ["/usr/share/wordlists/dirb/common.txt", "/usr/share/wordlists/rockyou.txt"]
         wl = next((w for w in wordlists if os.path.exists(w)), "/usr/share/wordlists/rockyou.txt")
         out_file = f"/tmp/ffuf_{datetime.now().strftime('%s')}.json"
-        r = subprocess.run([TOOLS["ffuf"], "-u", f"{target}/FUZZ", "-w", wl, "-mc", "200,204,301,302,307,401,403", "-t", "50", "-jsonl", "-o", out_file], capture_output=True, text=True, timeout=300)
+        r = subprocess.run([TOOLS["ffuf"], "-u", f"{target}/FUZZ", "-w", wl, "-mc", "200,204,301,302,307,401,403", "-t", "10", "-jsonl", "-o", out_file], capture_output=True, text=True, timeout=300)
         results = []
         try:
             with open(out_file) as f:
