@@ -17,6 +17,7 @@ SUBS = ['www','api','admin','test','dev','staging','app','mail','cdn','static','
 PORTS = [21,22,23,25,80,443,445,1433,3306,3389,5432,8080,8443,27017]
 
 def passive_recon(target):
+    target = require_authorized_target(target)
     print(f"[*] Passive recon: {target}")
     found = []
     for sub in SUBS:
@@ -34,6 +35,7 @@ def passive_recon(target):
     return found
 
 def port_scan(host, ports=PORTS):
+    host = require_authorized_target(host)
     print(f"[*] Port scanning: {host}")
     open_ports = []
     for port in ports:
