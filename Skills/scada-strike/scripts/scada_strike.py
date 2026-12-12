@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-from scope_guard import require_authorized_network
+from scope_guard import require_authorized_network, require_intrusive_tests
 
 
 def authorized_host(target):
@@ -49,6 +49,7 @@ class S7Scanner:
     
     def probe(self):
         """Send S7COMM probe to identify device"""
+        require_intrusive_tests()
         # COTP CR (Connection Request) + S7COMMConnect request
         cotp_cr = bytes.fromhex("03000016 11e00000 00000000 01c0010c 03c10201 00")
         s7_connect = bytes.fromhex("03000019 02f080 32010000 00000000 00e0000000")
@@ -187,6 +188,7 @@ class DNP3Scanner:
     
     def probe(self):
         """Send DNP3 link layer probe"""
+        require_intrusive_tests()
         # DNP3 link layer request (data link confirm)
         dnp3_probe = bytes.fromhex("05640001000c01000000000000000d")
         
@@ -235,6 +237,7 @@ class S7Exploiter:
         Test CVE-2020-15700: S7-1200/1500 auth bypass
         Based on Nathan Brubaker's research
         """
+        require_intrusive_tests()
         target = authorized_host(target)
         print(f"\n[*] Testing S7 auth bypass on {target}")
         
@@ -273,6 +276,7 @@ class S7Exploiter:
         Test S7CommPlus anti-replay manipulation
         Based on Elsevier IJOCIP 2021 research
         """
+        require_intrusive_tests()
         target = authorized_host(target)
         print(f"\n[*] Testing S7CommPlus anti-replay on {target}")
         
@@ -389,6 +393,7 @@ class ICSTestBed:
 
 def nmap_ics(target):
     """Run Nmap ICS scan"""
+    require_intrusive_tests()
     target = require_authorized_network(target)
     print(f"\n[*] Running Nmap ICS scan on {target}")
     
