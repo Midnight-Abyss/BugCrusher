@@ -8,6 +8,26 @@ import json
 import sys
 import os
 from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+from scope_guard import require_authorized_target, require_authorized_url, require_intrusive_tests
+
+
+def authorized_url(target):
+    try:
+        return require_authorized_url(target)
+    except ValueError:
+        return f"https://{require_authorized_target(target)}/"
+
+
+def authorized_host(target):
+    try:
+        return urlsplit(require_authorized_url(target)).hostname
+    except ValueError:
+        return require_authorized_target(target)
 
 TOOLS = {
     "nmap": "/usr/bin/nmap",
@@ -29,6 +49,7 @@ class ExecutionHive:
         print(f"[*] Execution Hive v5 ready")
     
     def run_nmap(self, target, mode="full"):
+        target = authorized_host(target)
         print(f"[*] Nmap scanning {target}...")
         args = ["-sV", "-sC", "-O"] if mode == "full" else ["-T4", "-F"]
         r = subprocess.run([TOOLS["nmap"], "-oX", "-"] + args + [target], capture_output=True, text=True, timeout=600)
@@ -37,6 +58,7 @@ class ExecutionHive:
         return self.results["nmap"]
     
     def run_nuclei(self, target):
+        target = authorized_url(target)
         print(f"[*] Nuclei scanning {target}...")
         out_file = f"/tmp/nuclei_{datetime.now().strftime('%s')}.jsonl"
         r = subprocess.run([TOOLS["nuclei"], "-u", target, "-jsonl", "-silent", "-je", out_file], capture_output=True, text=True, timeout=300)
@@ -59,6 +81,7 @@ class ExecutionHive:
         return findings
     
     def run_dalfox(self, target):
+        target = authorized_url(target)
         print(f"[*] Dalfox XSS scanning {target}...")
         out_file = f"/tmp/dalfox_{datetime.now().strftime('%s')}.json"
         r = subprocess.run([TOOLS["dalfox"], "url", target, "-o", out_file], capture_output=True, text=True, timeout=300)
@@ -79,6 +102,8 @@ class ExecutionHive:
         return findings
     
     def run_sqlmap(self, target):
+        target = authorized_url(target)
+        require_intrusive_tests()
         print(f"[*] Sqlmap testing {target}...")
         r = subprocess.run([TOOLS["sqlmap"], "-u", target, "--batch", "--level=3", "--risk=3"], capture_output=True, text=True, timeout=600)
         if "vulnerable" in r.stdout.lower() or "is likely vulnerable" in r.stdout.lower():
@@ -87,6 +112,7 @@ class ExecutionHive:
         return self.results["sqlmap"]
     
     def run_ffuf(self, target):
+        target = authorized_url(target).rstrip("/")
         print(f"[*] Ffuf fuzzing {target}...")
         wordlists = ["/usr/share/wordlists/dirb/common.txt", "/usr/share/wordlists/rockyou.txt"]
         wl = next((w for w in wordlists if os.path.exists(w)), "/usr/share/wordlists/rockyou.txt")
@@ -109,11 +135,13 @@ class ExecutionHive:
         return results
     
     def full_scan(self, target):
-        print(f"\n{'='*50}\nEXECUTION HIVE v5 - {target}\n{'='*50}")
-        self.run_nmap(target)
-        self.run_nuclei(target)
-        self.run_dalfox(target)
-        self.run_ffuf(target)
+        target_url = authorized_url(target)
+        target_host = urlsplit(target_url).hostname
+        print(f"\n{'='*50}\nEXECUTION HIVE v5 - {target_url}\n{'='*50}")
+        self.run_nmap(target_host)
+        self.run_nuclei(target_url)
+        self.run_dalfox(target_url)
+        self.run_ffuf(target_url)
         print(f"\n[*] Total findings: {len(self.results['findings'])}")
         for f in self.results["findings"]:
             print(f"  [{f['severity'].upper()}] {f['type']} @ {f.get('url', target)}")
