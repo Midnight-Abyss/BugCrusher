@@ -35,3 +35,10 @@ Complete a safety boundary before adding another active tool. Continue independe
 
 ## Exit criteria
 Every active execution path enforces written scope, budgets and a stop condition; local state is not committed; findings are reproducible and attributable.
+
+
+## Completed implementation slice — active reconnaissance gate
+
+- [x] Require the explicit intrusive-test acknowledgement before either primary hunt engine performs active reconnaissance.
+- [x] Add regression coverage proving the engines fail closed before invoking subprocess/network helpers when the acknowledgement is absent.
+- [x] Align the README and security policy with the actual two-stage domain-scope and intrusive-action requirements.

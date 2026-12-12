@@ -82,6 +82,7 @@ class BugCrusher:
     
     def recon(self, target):
         target = require_authorized_target(target)
+        require_intrusive_tests()
         print(f"\n[*] === RECON: {target} ===")
         t0 = time.time()
         self.recon_results = {"subdomains": [], "ips": [], "technologies": [], "endpoints": []}

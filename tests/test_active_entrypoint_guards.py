@@ -1,6 +1,7 @@
 import importlib.util
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -73,6 +74,33 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(PermissionError):
                 module.BlindTester("https://outside.example.test/")
+
+
+    def test_primary_hunt_engines_require_intrusive_ack_before_active_recon(self):
+        scoped = {
+            "BUGCRUSHER_AUTHORIZED_SCOPE": "example.test",
+            "BUGCRUSHER_SCOPE_ACK": "I_HAVE_WRITTEN_AUTHORIZATION",
+        }
+        for relative_path in ("hunt_engine.py", "hunt_engine_v4.py"):
+            with self.subTest(engine=relative_path), tempfile.TemporaryDirectory() as temp:
+                module = load_script(
+                    f"bugcrusher_recon_guard_{relative_path.replace('.', '_')}",
+                    relative_path,
+                )
+                with patch.object(module, "REPORTS_DIR", str(Path(temp) / "reports")), patch.object(
+                    module, "WORKSPACE", str(Path(temp) / "workspace")
+                ), patch.dict(os.environ, scoped, clear=True):
+                    if hasattr(module, "DATA_DIR"):
+                        with patch.object(module, "DATA_DIR", str(Path(temp) / "data")):
+                            hunter = module.BugCrusher()
+                            with patch.object(hunter, "_safe_subprocess", side_effect=AssertionError("network action reached")):
+                                with self.assertRaises(PermissionError):
+                                    hunter.recon("example.test")
+                    else:
+                        hunter = module.BugCrusher()
+                        with patch.object(hunter, "_safe_subprocess", side_effect=AssertionError("network action reached")):
+                            with self.assertRaises(PermissionError):
+                                hunter.recon("example.test")
 
 
 if __name__ == "__main__":
