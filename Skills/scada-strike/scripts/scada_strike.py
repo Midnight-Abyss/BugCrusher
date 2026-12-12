@@ -13,7 +13,19 @@ import struct
 import time
 import json
 import subprocess
+import ipaddress
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+from scope_guard import require_authorized_network
+
+
+def authorized_host(target):
+    network = ipaddress.ip_network(require_authorized_network(target), strict=False)
+    if network.prefixlen != network.max_prefixlen:
+        raise ValueError("This scanner requires one authorized IP address; use nmap-ics for an approved CIDR.")
+    return str(network.network_address)
 
 WORKSPACE = "/home/workspace/BugCrusher/workspace/scada"
 Path(WORKSPACE).mkdir(parents=True, exist_ok=True)
@@ -28,7 +40,7 @@ class S7Scanner:
     """Siemens S7 protocol scanner and enumerator"""
     
     def __init__(self, target):
-        self.target = target
+        self.target = authorized_host(target)
         self.port = 102
         self.results = {"devices": [], "vulnerabilities": [], "info": {}}
     
@@ -105,7 +117,7 @@ class ModbusScanner:
     """Modbus TCP scanner"""
     
     def __init__(self, target):
-        self.target = target
+        self.target = authorized_host(target)
         self.port = 502
         self.results = {"devices": [], "vulnerabilities": []}
     
@@ -216,6 +228,7 @@ class S7Exploiter:
     
     @staticmethod
     def test_auth_bypass(target, slot=1, rack=0):
+        target = authorized_host(target)
         """
         Test CVE-2020-15700: S7-1200/1500 auth bypass
         Based on Nathan Brubaker's research
@@ -253,6 +266,7 @@ class S7Exploiter:
     
     @staticmethod
     def test_s7plus_anti_replay(target):
+        target = authorized_host(target)
         """
         Test S7CommPlus anti-replay manipulation
         Based on Elsevier IJOCIP 2021 research
@@ -372,6 +386,7 @@ class ICSTestBed:
 
 def nmap_ics(target):
     """Run Nmap ICS scan"""
+    target = require_authorized_network(target)
     print(f"\n[*] Running Nmap ICS scan on {target}")
     
     scripts = ["modbus-discover", "s7-enumerate", "enip-info", "dnp3-info"]
