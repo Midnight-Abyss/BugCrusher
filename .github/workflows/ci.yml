@@ -17,7 +17,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install minimal test dependency
+        run: python -m pip install requests
       - name: Compile guarded entrypoints
-        run: python -m py_compile scope_guard.py hunt_engine.py hunt_agent.py recon_agent.py
+        run: >-
+          python -m py_compile scope_guard.py hunt_engine.py hunt_engine_v4.py hunt_agent.py recon_agent.py
+          Skills/execution-hive/scripts/exec_hive.py
+          Skills/network-deep/scripts/network_deep.py
+          Skills/scada-strike/scripts/scada_strike.py
+          Skills/blind-hunter/scripts/blind_test_engine.py
+          Skills/graphql-assassin/scripts/graphql_assassin.py
+          Skills/session-hijacker/scripts/session_hijacker.py
+          tests/test_scope_guard.py tests/test_active_entrypoint_guards.py
       - name: Run authorization scope tests
         run: python -m unittest discover -s tests -p 'test_scope_guard.py' -v
+      - name: Run active entrypoint guard tests
+        run: python -m unittest discover -s tests -p 'test_active_entrypoint_guards.py' -v
