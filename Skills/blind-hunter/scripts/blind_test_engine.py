@@ -15,6 +15,7 @@ import requests
 from datetime import datetime
 from pathlib import Path
 import sys
+import os
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
@@ -22,9 +23,9 @@ from scope_guard import require_authorized_url
 from typing import Optional, Callable
 
 class BlindTester:
-    def __init__(self, target_url: str, db_path: str = "/home/workspace/BugCrusher/vector_db.sqlite"):
+    def __init__(self, target_url: str, db_path: str | None = None):
         self.target = require_authorized_url(target_url)
-        self.db_path = db_path
+        self.db_path = db_path or str(Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(REPO_ROOT / "data"))).expanduser() / "vector_db.sqlite")
         self.session = requests.Session()
         self.session.max_redirects = 0
         self.session.headers.update({
