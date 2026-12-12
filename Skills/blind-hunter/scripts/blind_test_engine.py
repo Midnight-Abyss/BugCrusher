@@ -25,7 +25,9 @@ from typing import Optional, Callable
 class BlindTester:
     def __init__(self, target_url: str, db_path: str | None = None):
         self.target = require_authorized_url(target_url)
-        self.db_path = db_path or str(Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(REPO_ROOT / "data"))).expanduser() / "vector_db.sqlite")
+        data_dir = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(REPO_ROOT / "data"))).expanduser()
+        data_dir.mkdir(parents=True, exist_ok=True)
+        self.db_path = db_path or str(data_dir / "vector_db.sqlite")
         self.session = requests.Session()
         self.session.max_redirects = 0
         self.session.headers.update({
