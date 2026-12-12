@@ -8,6 +8,7 @@ Supports: Siemens S7-300/1200/1500, Modbus TCP, DNP3, IEC 60870-5-104
 """
 
 import sys
+import os
 import socket
 import struct
 import time
@@ -27,7 +28,9 @@ def authorized_host(target):
         raise ValueError("This scanner requires one authorized IP address; use nmap-ics for an approved CIDR.")
     return str(network.network_address)
 
-WORKSPACE = "/home/workspace/BugCrusher/workspace/scada"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(REPO_ROOT / "data"))).expanduser()
+WORKSPACE = str(DATA_DIR / "workspace" / "scada")
 Path(WORKSPACE).mkdir(parents=True, exist_ok=True)
 
 TOOLS = {
