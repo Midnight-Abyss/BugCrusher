@@ -17,6 +17,8 @@ REPORTS_DIR = str(DATA_DIR / "hunt_reports")
 
 class HuntAgent:
     def __init__(self):
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        Path(REPORTS_DIR).mkdir(parents=True, exist_ok=True)
         self.session_id = hashlib.sha256(str(datetime.datetime.now().timestamp()).encode()).hexdigest()[:12]
         self.start = datetime.datetime.now()
         self.hunt_id = None
