@@ -10,9 +10,10 @@ Keep active security testing restricted to explicitly authorized assets, then ma
 2. Reject out-of-scope domains, IP literals, URLs, ports and wildcard entries. **Implemented and tested.**
 3. Ignore local runtime databases, logs, reports, workspaces and credentials for future untracked files. **Implemented; existing tracked artifacts remain.**
 4. Review tracked runtime/session artifacts locally and decide on credential rotation and history cleanup. **Operator action required.**
-5. Require separate narrow CIDR authorization for SCADA/network tools and explicit intrusive-test/browser-credential acknowledgements. **Implemented for the reviewed entrypoints; CI now tests fail-closed behavior.**
-6. Make physical security output explicitly approved and non-executing; keep bounty submission draft-only until provider APIs and approval workflows are reviewed. **Implemented.**
-7. Complete the remaining entrypoint audit, including the cloud enumeration stub and future external submission integrations. **In progress; no claim of full repository-wide coverage yet.**
+5. Require separate narrow CIDR authorization for SCADA/network tools and explicit intrusive-test/browser-credential acknowledgements. **Implemented for reviewed entrypoints; CI tests fail-closed behavior.**
+6. Bind Nmap scans to validated DNS answers, reject mixed-scope resolution and cap target address fan-out. **Implemented for Execution Hive; regression tests added.**
+7. Make physical security output explicitly approved and non-executing; keep bounty submission draft-only until provider APIs and approval workflows are reviewed. **Implemented.**
+8. Complete the remaining entrypoint audit, including the cloud enumeration stub and future external submission integrations. **In progress; no claim of full repository-wide coverage yet.**
 
 ### P1 — Engagement controls
 1. Add scope expiry, evidence of authorization and target provenance to each run.
@@ -43,3 +44,5 @@ Every active execution path enforces written scope, budgets and a stop condition
 - [x] Require the explicit intrusive-test acknowledgement before either primary hunt engine performs active reconnaissance.
 - [x] Add regression coverage proving the engines fail closed before invoking subprocess/network helpers when the acknowledgement is absent.
 - [x] Align the README and security policy with the actual two-stage domain-scope and intrusive-action requirements.
+- [x] Require separate CIDR approval for Nmap, validate every DNS answer and pass literal IPs to prevent Nmap from re-resolving a hostname after validation.
+- [x] Add tests proving Nmap fails closed without CIDR approval and rejects mixed in-scope/out-of-scope DNS answers.
