@@ -2,10 +2,17 @@ import unittest
 
 from scope_guard import (
     ACKNOWLEDGEMENT,
+    BROWSER_ACKNOWLEDGEMENT,
+    INTRUSIVE_ACKNOWLEDGEMENT,
+    NETWORK_ACKNOWLEDGEMENT,
     is_authorized_target,
     load_authorized_scope,
     normalize_domain,
     require_authorized_target,
+    require_authorized_url,
+    require_authorized_network,
+    require_intrusive_tests,
+    require_browser_credential_tests,
 )
 
 
@@ -47,6 +54,62 @@ class ScopeGuardTests(unittest.TestCase):
         self.assertEqual(require_authorized_target("api.example.com", env), "api.example.com")
         with self.assertRaises(PermissionError):
             require_authorized_target("attacker.test", env)
+
+
+    def test_authorized_urls_require_https_and_in_scope_dns_host(self):
+        env = {
+            "BUGCRUSHER_AUTHORIZED_SCOPE": "example.com",
+            "BUGCRUSHER_SCOPE_ACK": ACKNOWLEDGEMENT,
+        }
+        self.assertEqual(
+            require_authorized_url("https://API.example.com/graphql", env),
+            "https://api.example.com/graphql",
+        )
+        self.assertEqual(
+            require_authorized_url("http://example.com:80/path", env),
+            "http://example.com:80/path",
+        )
+        for url in (
+            "https://example.com:8443/",
+            "https://192.0.2.10/",
+            "ftp://example.com/",
+            "https://user:pass@example.com/",
+            "https://example.com/#fragment",
+            "https://example.com.attacker.test/",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises((ValueError, PermissionError)):
+                    require_authorized_url(url, env)
+
+    def test_network_scope_requires_separate_narrow_cidr_allowlist(self):
+        env = {
+            "BUGCRUSHER_AUTHORIZED_CIDRS": "192.0.2.0/24",
+            "BUGCRUSHER_CIDR_ACK": NETWORK_ACKNOWLEDGEMENT,
+        }
+        self.assertEqual(require_authorized_network("192.0.2.10", env), "192.0.2.10/32")
+        self.assertEqual(require_authorized_network("192.0.2.0/24", env), "192.0.2.0/24")
+        with self.assertRaises(PermissionError):
+            require_authorized_network("198.51.100.10", env)
+        with self.assertRaises(ValueError):
+            require_authorized_network("192.0.0.0/16", env)
+        with self.assertRaises(PermissionError):
+            require_authorized_network("192.0.2.10", {"BUGCRUSHER_AUTHORIZED_CIDRS": "192.0.2.0/24"})
+
+    def test_intrusive_tests_require_separate_explicit_acknowledgement(self):
+        with self.assertRaises(PermissionError):
+            require_intrusive_tests({})
+        require_intrusive_tests({
+            "BUGCRUSHER_ENABLE_INTRUSIVE_TESTS": "true",
+            "BUGCRUSHER_INTRUSIVE_TEST_ACK": INTRUSIVE_ACKNOWLEDGEMENT,
+        })
+
+    def test_browser_credential_extraction_requires_separate_acknowledgement(self):
+        with self.assertRaises(PermissionError):
+            require_browser_credential_tests({})
+        require_browser_credential_tests({
+            "BUGCRUSHER_ENABLE_BROWSER_CREDENTIAL_TESTS": "true",
+            "BUGCRUSHER_BROWSER_CREDENTIAL_ACK": BROWSER_ACKNOWLEDGEMENT,
+        })
 
 
 if __name__ == "__main__":
