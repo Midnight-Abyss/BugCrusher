@@ -6,6 +6,7 @@ Usage: python3 hunt_agent.py [target]
 """
 import sys, sqlite3, datetime, subprocess, os, hashlib
 from pathlib import Path
+from scope_guard import require_authorized_target
 
 TARGETS_FILE = "/home/workspace/BugCrusher/targets.md"
 VECTOR_DB = "/home/workspace/BugCrusher/vector_db.sqlite"
@@ -37,6 +38,7 @@ class HuntAgent:
         return None
     
     def run_hunt(self, target):
+        target = require_authorized_target(target)
         print(f"[*] Starting hunt: {target}")
         # Import and run hunt engine
         sys.path.insert(0, '/home/workspace/BugCrusher')
