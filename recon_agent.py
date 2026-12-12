@@ -4,6 +4,7 @@ RECON AGENT — Continuous Reconnaissance
 Passive + active subdomain/port discovery
 """
 import sys, sqlite3, subprocess, time, hashlib, datetime, socket
+from scope_guard import require_authorized_target
 
 TARGETS_DB = "/home/workspace/BugCrusher/targets.md"
 RECON_DB = "/home/workspace/BugCrusher/recon_cache.db"
@@ -59,7 +60,7 @@ def main():
         print("Usage: recon_agent.py <target>")
         sys.exit(1)
     
-    target = sys.argv[1]
+    target = require_authorized_target(sys.argv[1])
     subs = passive_recon(target)
     
     for sub, ip in subs[:5]:
