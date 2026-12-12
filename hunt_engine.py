@@ -15,7 +15,7 @@ import hashlib
 import shutil
 from datetime import datetime
 from pathlib import Path
-from scope_guard import require_authorized_target
+from scope_guard import require_authorized_target, require_authorized_url
 
 ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().parent)).expanduser()
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
@@ -107,6 +107,7 @@ class BugCrusher:
         return self.recon_results
     
     def _enum_subdomains(self, target):
+        target = require_authorized_target(target)
         subs = set()
         words = ["www", "api", "admin", "test", "dev", "staging", "app", "mail", "cdn", "static", "m", "shop", "blog", "cdn2", "portal", "secure"]
         
@@ -122,6 +123,7 @@ class BugCrusher:
         return list(subs)
     
     def _port_scan(self, hosts):
+        hosts = [require_authorized_target(host) for host in hosts]
         ips = []
         for host in hosts[:30]:
             try:
@@ -135,6 +137,7 @@ class BugCrusher:
         return ips
     
     def _fingerprint(self, hosts):
+        hosts = [require_authorized_target(host) for host in hosts]
         techs = []
         # Check if whatweb exists
         whatweb = shutil.which("whatweb")
@@ -151,6 +154,7 @@ class BugCrusher:
         return techs
     
     def _discover_endpoints(self, hosts):
+        hosts = [require_authorized_target(host) for host in hosts]
         endpoints = []
         paths = ["/admin", "/api", "/login", "/admin.php", "/api/v1", "/graphql", "/debug", "/status", "/robots.txt", "/.env", "/config", "/dashboard", "/wp-admin", "/wp-login.php"]
         
@@ -183,6 +187,8 @@ class BugCrusher:
         return self.findings
     
     def _nuclei_scan(self, target):
+        target = require_authorized_target(target)
+        self.recon_results["subdomains"] = [require_authorized_target(host) for host in self.recon_results.get("subdomains", [])]
         nuclei_bin = shutil.which("nuclei")
         if not nuclei_bin:
             print("[!] Nuclei not found, skipping CVE scan")
@@ -220,6 +226,7 @@ class BugCrusher:
             print(f"[!] Nuclei failed: {e}")
     
     def _payload_scan(self, target):
+        target = require_authorized_target(target)
         print("[*] Testing custom payloads...")
         
         conn = sqlite3.connect(VECTOR_DB)
@@ -234,6 +241,7 @@ class BugCrusher:
                 self._test_payload(endpoint["url"], v["payload"], v["category"])
     
     def _test_payload(self, url, payload, category):
+        url = require_authorized_url(url)
         test_params = ["id", "q", "query", "search", "page", "name", "url", "next", "data", "callback"]
         
         for param in test_params:
@@ -265,6 +273,7 @@ class BugCrusher:
     
     def _test_graphql(self, url):
         """Test GraphQL endpoint."""
+        url = require_authorized_url(url)
         introspection_query = '{"query":"{ __schema { queryType { name } } }"}'
         try:
             r = self._safe_subprocess([
