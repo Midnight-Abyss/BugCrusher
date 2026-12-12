@@ -29,3 +29,14 @@ Runtime databases, session records, logs, generated reports, local workspaces an
 - Add an operator stop control and immutable audit events.
 - Validate tool arguments and target resolution at every adapter boundary.
 - Add tests for subprocess timeouts, cancellation and network egress restrictions.
+
+
+## Active-tool authorization layers
+
+- DNS targets require `BUGCRUSHER_AUTHORIZED_SCOPE` and `BUGCRUSHER_SCOPE_ACK=I_HAVE_WRITTEN_AUTHORIZATION`.
+- IP/CIDR and SCADA targets require a separate narrow `BUGCRUSHER_AUTHORIZED_CIDRS` list and `BUGCRUSHER_CIDR_ACK=I_HAVE_WRITTEN_AUTHORIZATION_FOR_NETWORKS`. Networks broader than IPv4 /24 or IPv6 /64 are rejected.
+- Intrusive payload tests, exploit probes, rate-limit tests and active network actions require `BUGCRUSHER_ENABLE_INTRUSIVE_TESTS=true` plus `BUGCRUSHER_INTRUSIVE_TEST_ACK=I_HAVE_APPROVED_INTRUSIVE_TESTS`.
+- Browser-cookie extraction requires `BUGCRUSHER_ENABLE_BROWSER_CREDENTIAL_TESTS=true` plus `BUGCRUSHER_BROWSER_CREDENTIAL_ACK=I_HAVE_APPROVED_BROWSER_CREDENTIAL_TESTS`. Session artifacts store token fingerprints, not raw cookie values.
+- Guarded HTTP clients disable automatic redirect following. Redirect destinations must be separately validated before any follow-up request.
+- The execution-hive SQLMap entrypoint requires the intrusive-test acknowledgement; its default profile uses low risk/level settings.
+- These guards are code-level authorization controls, not a substitute for egress filtering, written engagement rules, or operator supervision.
