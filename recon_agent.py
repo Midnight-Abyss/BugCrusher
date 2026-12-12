@@ -11,6 +11,7 @@ ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().paren
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
 TARGETS_DB = str(ROOT_DIR / "targets.md")
 RECON_DB = str(DATA_DIR / "recon_cache.db")
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SUBS = ['www','api','admin','test','dev','staging','app','mail','cdn','static','m','shop','blog','portal','secure']
 PORTS = [21,22,23,25,80,443,445,1433,3306,3389,5432,8080,8443,27017]
