@@ -3,9 +3,13 @@ import ipaddress
 import os
 import re
 from typing import Iterable
+from urllib.parse import urlsplit, urlunsplit
 
 
 ACKNOWLEDGEMENT = "I_HAVE_WRITTEN_AUTHORIZATION"
+NETWORK_ACKNOWLEDGEMENT = "I_HAVE_WRITTEN_AUTHORIZATION_FOR_NETWORKS"
+INTRUSIVE_ACKNOWLEDGEMENT = "I_HAVE_APPROVED_INTRUSIVE_TESTS"
+BROWSER_ACKNOWLEDGEMENT = "I_HAVE_APPROVED_BROWSER_CREDENTIAL_TESTS"
 
 
 def normalize_domain(value: str) -> str:
@@ -70,3 +74,86 @@ def require_authorized_target(target: str, environ=None) -> str:
     if not is_authorized_target(normalized, allowed):
         raise PermissionError(f"Target {normalized} is outside the configured authorized scope.")
     return normalized
+
+
+def require_authorized_url(value: str, environ=None) -> str:
+    """Validate an absolute HTTP(S) URL against the authorized DNS domain list."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Target URL must be a non-empty absolute HTTP(S) URL.")
+    try:
+        parsed = urlsplit(value.strip())
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Target URL is malformed.") from exc
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Only absolute HTTP(S) URLs are accepted.")
+    if parsed.username or parsed.password or parsed.fragment:
+        raise ValueError("URL credentials and fragments are not accepted.")
+    expected_port = 443 if parsed.scheme.lower() == "https" else 80
+    if port is not None and port != expected_port:
+        raise ValueError("Non-standard URL ports require a separate reviewed scope policy.")
+    host = require_authorized_target(parsed.hostname, environ)
+    netloc = f"{host}:{port}" if port is not None else host
+    return urlunsplit((parsed.scheme.lower(), netloc, parsed.path or "/", parsed.query, ""))
+
+
+def require_authorized_network(target: str, environ=None) -> str:
+    """Validate a single IP or CIDR against a separate narrow network allowlist."""
+    env = os.environ if environ is None else environ
+    if env.get("BUGCRUSHER_CIDR_ACK") != NETWORK_ACKNOWLEDGEMENT:
+        raise PermissionError(
+            "Network scanning is disabled. Set BUGCRUSHER_AUTHORIZED_CIDRS and "
+            "BUGCRUSHER_CIDR_ACK to the exact network authorization acknowledgement."
+        )
+    try:
+        requested = ipaddress.ip_network(target, strict=False)
+    except ValueError as exc:
+        raise ValueError("Network target must be an IP address or CIDR.") from exc
+
+    minimum_prefix = 24 if requested.version == 4 else 64
+    if requested.prefixlen < minimum_prefix:
+        raise ValueError(f"Network targets broader than /{minimum_prefix} are rejected.")
+
+    raw = env.get("BUGCRUSHER_AUTHORIZED_CIDRS", "")
+    allowed_networks = []
+    for entry in raw.split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        try:
+            allowed = ipaddress.ip_network(entry, strict=False)
+        except ValueError as exc:
+            raise ValueError(f"Invalid authorized CIDR entry: {entry}") from exc
+        allowed_minimum = 24 if allowed.version == 4 else 64
+        if allowed.prefixlen < allowed_minimum:
+            raise ValueError(f"Authorized network {entry} is broader than the allowed minimum scope.")
+        allowed_networks.append(allowed)
+
+    if not allowed_networks or not any(
+        requested.version == allowed.version and requested.subnet_of(allowed)
+        for allowed in allowed_networks
+    ):
+        raise PermissionError(f"Network target {requested} is outside the configured authorized CIDR scope.")
+    return str(requested)
+
+
+def require_intrusive_tests(environ=None) -> None:
+    env = os.environ if environ is None else environ
+    if (
+        env.get("BUGCRUSHER_ENABLE_INTRUSIVE_TESTS") != "true"
+        or env.get("BUGCRUSHER_INTRUSIVE_TEST_ACK") != INTRUSIVE_ACKNOWLEDGEMENT
+    ):
+        raise PermissionError(
+            "Intrusive scanner profiles are disabled. Set the explicit enable flag and acknowledgement."
+        )
+
+
+def require_browser_credential_tests(environ=None) -> None:
+    env = os.environ if environ is None else environ
+    if (
+        env.get("BUGCRUSHER_ENABLE_BROWSER_CREDENTIAL_TESTS") != "true"
+        or env.get("BUGCRUSHER_BROWSER_CREDENTIAL_ACK") != BROWSER_ACKNOWLEDGEMENT
+    ):
+        raise PermissionError(
+            "Browser credential extraction is disabled. Set the explicit enable flag and acknowledgement."
+        )
