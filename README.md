@@ -28,7 +28,7 @@ Set `BUGCRUSHER_ROOT` to the project directory and `BUGCRUSHER_DATA_DIR` to a wr
 
 - Use only assets included in written authorization and follow the engagement rules.
 - Do not run destructive tests, persistence mechanisms or exploit chains outside an approved lab.
-- Runtime databases, reports, session records and logs belong outside source control.
+- Runtime databases, reports, session records and logs belong outside source control. Physical security outputs are approval-gated checklists; the bounty submission helper prepares local drafts only and never submits reports.
 - Existing tracked artifacts are not removed by ignore rules; review them locally before any history cleanup.
 - The current scope guard is applied to primary hunt/recon entrypoints. Every bundled script and skill entrypoint still requires a separate boundary review.
 
