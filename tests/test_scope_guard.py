@@ -5,6 +5,7 @@ from scope_guard import (
     BROWSER_ACKNOWLEDGEMENT,
     INTRUSIVE_ACKNOWLEDGEMENT,
     NETWORK_ACKNOWLEDGEMENT,
+    PHYSICAL_ACKNOWLEDGEMENT,
     is_authorized_target,
     load_authorized_scope,
     normalize_domain,
@@ -13,6 +14,7 @@ from scope_guard import (
     require_authorized_network,
     require_intrusive_tests,
     require_browser_credential_tests,
+    require_physical_tests,
 )
 
 
@@ -109,6 +111,15 @@ class ScopeGuardTests(unittest.TestCase):
         require_browser_credential_tests({
             "BUGCRUSHER_ENABLE_BROWSER_CREDENTIAL_TESTS": "true",
             "BUGCRUSHER_BROWSER_CREDENTIAL_ACK": BROWSER_ACKNOWLEDGEMENT,
+        })
+
+
+    def test_physical_security_workflows_require_separate_approval(self):
+        with self.assertRaises(PermissionError):
+            require_physical_tests({})
+        require_physical_tests({
+            "BUGCRUSHER_ENABLE_PHYSICAL_TESTS": "true",
+            "BUGCRUSHER_PHYSICAL_TEST_ACK": PHYSICAL_ACKNOWLEDGEMENT,
         })
 
 
