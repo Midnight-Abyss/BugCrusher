@@ -32,9 +32,12 @@ jobs:
           Skills/auto-submit/scripts/auto_submit.py
           tests/test_auto_submit.py
           tests/test_scope_guard.py tests/test_active_entrypoint_guards.py
+          tests/test_execution_hive_network_scope.py
       - name: Run authorization scope tests
         run: python -m unittest discover -s tests -p 'test_scope_guard.py' -v
       - name: Run active entrypoint guard tests
         run: python -m unittest discover -s tests -p 'test_active_entrypoint_guards.py' -v
+      - name: Run execution-hive network scope tests
+        run: python -m unittest discover -s tests -p 'test_execution_hive_network_scope.py' -v
       - name: Run submission draft tests
         run: python -m unittest discover -s tests -p 'test_auto_submit.py' -v
