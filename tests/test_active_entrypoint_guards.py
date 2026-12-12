@@ -3,6 +3,8 @@ import os
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -101,6 +103,19 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
                         with patch.object(hunter, "_safe_subprocess", side_effect=AssertionError("network action reached")):
                             with self.assertRaises(PermissionError):
                                 hunter.recon("example.test")
+
+
+    def test_physical_ops_is_approval_gated_and_non_executing(self):
+        module = load_script(
+            "bugcrusher_physical_ops_guard_test",
+            "Skills/physical-ops/scripts/physical_ops.py",
+        )
+        output = StringIO()
+        with patch.dict(os.environ, {}, clear=True), patch.object(sys, "argv", ["physical_ops.py", "badusb"]):
+            with redirect_stdout(output):
+                result = module.main()
+        self.assertEqual(result, 2)
+        self.assertIn("[BLOCKED]", output.getvalue())
 
 
 if __name__ == "__main__":
