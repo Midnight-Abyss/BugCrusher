@@ -9,16 +9,24 @@ import re
 import time
 from datetime import datetime
 from typing import List, Dict, Optional
+from pathlib import Path
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+from scope_guard import require_authorized_url
 
 class GraphQLAssassin:
     def __init__(self, target: str):
-        self.target = target.rstrip("/")
-        if not "/graphql" in target:
-            self.endpoint = f"{self.target}/graphql"
+        authorized = require_authorized_url(target)
+        if "/graphql" not in authorized:
+            self.target = authorized.rstrip("/")
+            self.endpoint = require_authorized_url(f"{self.target}/graphql")
         else:
-            self.endpoint = target
-            self.target = re.sub(r"/graphql.*", "", target)
+            self.endpoint = authorized
+            self.target = re.sub(r"/graphql.*", "", authorized)
         self.session = requests.Session()
+        self.session.max_redirects = 0
         self.session.headers.update({"Content-Type": "application/json"})
         self.findings = []
     
@@ -26,7 +34,7 @@ class GraphQLAssassin:
         """Full schema introspection."""
         query = {"query": "{ __schema { types { name kind description fields { name type { name kind } } } } }"}
         try:
-            r = self.session.post(self.endpoint, json=query, timeout=15)
+            r = self.session.post(self.endpoint, json=query, timeout=15, allow_redirects=False)
             if r.status_code == 200:
                 data = r.json().get("data", {})
                 types = data.get("__schema", {}).get("types", [])
@@ -39,10 +47,11 @@ class GraphQLAssassin:
     
     def batch_attack(self, query_template: str, iterations: int = 100) -> Dict:
         """Batch query attack - extract data beyond rate limits."""
+        iterations = max(1, min(int(iterations), 10))
         batch = [{"id": i, "json": {"query": query_template}} for i in range(iterations)]
         start = time.time()
         try:
-            r = self.session.post(self.endpoint, json=batch, timeout=30)
+            r = self.session.post(self.endpoint, json=batch, timeout=30, allow_redirects=False)
             elapsed = time.time() - start
             if r.status_code == 200:
                 responses = r.json()
@@ -54,8 +63,9 @@ class GraphQLAssassin:
             self.findings.append({"type": "batch_attack", "severity": "ERROR", "desc": str(e)})
         return {"bypassed": False}
     
-    def alias_abuse(self, field: str, count: int = 100) -> Dict:
-        """Alias-based rate limit bypass - duplicate same field."""
+    def alias_abuse(self, field: str, count: int = 10) -> Dict:
+        """Alias-based rate limit control test with a bounded request size."""
+        count = max(1, min(int(count), 10))
         alias_query = " ".join([f"alias{i}: {field}" for i in range(count)])
         query = {"query": f"{{ {alias_query} }}"}
         try:
@@ -87,7 +97,7 @@ class GraphQLAssassin:
         """Test for apollo-trace potential information disclosure."""
         headers = {"X-Apollo-Tracing": "1"}
         try:
-            r = self.session.post(self.endpoint, json={"query": "{ __typename }"}, headers=headers, timeout=10)
+            r = self.session.post(self.endpoint, json={"query": "{ __typename }"}, headers=headers, timeout=10, allow_redirects=False)
             if "X-Trace-Id" in r.headers or "apollo-tracing" in r.text:
                 self.findings.append({"type": "trace_enabled", "severity": "MEDIUM",
                     "desc": "Apollo tracing enabled - potential internal architecture disclosure"})
@@ -104,7 +114,7 @@ class GraphQLAssassin:
         for t in probes:
             query_str = "{ __type(name: \\\"" + t + "\\\") { name kind } }"; query = {"query": query_str}
             try:
-                r = self.session.post(self.endpoint, json=query, timeout=5)
+                r = self.session.post(self.endpoint, json=query, timeout=5, allow_redirects=False)
                 if r.status_code == 200 and "null" not in r.text:
                     types.append(t)
             except:
@@ -122,8 +132,8 @@ class GraphQLAssassin:
             "schema": self.introspect() != {},
             "sdl_types": self.sdl_enum(),
             "trace": self.trace_test(),
-            "batch": self.batch_attack("{ __typename }"),
-            "alias": self.alias_abuse("__typename", 50),
+            "batch": self.batch_attack("{ __typename }", 5),
+            "alias": self.alias_abuse("__typename", 5),
             "findings": self.findings
         }
         print(f"[*] Findings: {len(self.findings)}")
