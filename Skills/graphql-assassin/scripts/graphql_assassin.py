@@ -69,7 +69,7 @@ class GraphQLAssassin:
         alias_query = " ".join([f"alias{i}: {field}" for i in range(count)])
         query = {"query": f"{{ {alias_query} }}"}
         try:
-            r = self.session.post(self.endpoint, json=query, timeout=15)
+            r = self.session.post(self.endpoint, json=query, timeout=15, allow_redirects=False)
             if r.status_code == 200:
                 data = r.json()
                 if "errors" not in data:
@@ -85,7 +85,7 @@ class GraphQLAssassin:
         duped = re.sub(r'(\w+)\s*\{', lambda m: m.group(0) + m.group(0), query)
         query = {"query": duped}
         try:
-            r = self.session.post(self.endpoint, json=query, timeout=15)
+            r = self.session.post(self.endpoint, json=query, timeout=15, allow_redirects=False)
             if r.status_code == 200:
                 self.findings.append({"type": "field_duplication", "severity": "MEDIUM",
                     "desc": "Field duplication attempted - tests resolver inconsistencies", "status": r.status_code})
