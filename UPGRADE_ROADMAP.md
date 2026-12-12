@@ -6,11 +6,12 @@ Keep active security testing restricted to explicitly authorized assets, then ma
 ## Priority map (each tier ordered easiest → hardest)
 
 ### P0 — Authorization and data safety
-1. Require an explicit authorized-domain allowlist and acknowledgement before active reconnaissance. **Implemented for hunt/recon entrypoints.**
+1. Require an explicit authorized-domain allowlist and acknowledgement before active reconnaissance. **Implemented across primary hunt/recon, execution-hive, blind testing, GraphQL and session-testing entrypoints.**
 2. Reject out-of-scope domains, IP literals, URLs, ports and wildcard entries. **Implemented and tested.**
 3. Ignore local runtime databases, logs, reports, workspaces and credentials for future untracked files. **Implemented; existing tracked artifacts remain.**
 4. Review tracked runtime/session artifacts locally and decide on credential rotation and history cleanup. **Operator action required.**
-5. Audit every direct skill/script entrypoint; the scope guard is not yet proven to cover every bundled tool.
+5. Require separate narrow CIDR authorization for SCADA/network tools and explicit intrusive-test/browser-credential acknowledgements. **Implemented for the reviewed entrypoints; CI now tests fail-closed behavior.**
+6. Complete the remaining entrypoint audit, including cloud enumeration and any external submission integrations. **In progress; no claim of full repository-wide coverage yet.**
 
 ### P1 — Engagement controls
 1. Add scope expiry, evidence of authorization and target provenance to each run.
