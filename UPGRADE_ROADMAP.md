@@ -11,7 +11,8 @@ Keep active security testing restricted to explicitly authorized assets, then ma
 3. Ignore local runtime databases, logs, reports, workspaces and credentials for future untracked files. **Implemented; existing tracked artifacts remain.**
 4. Review tracked runtime/session artifacts locally and decide on credential rotation and history cleanup. **Operator action required.**
 5. Require separate narrow CIDR authorization for SCADA/network tools and explicit intrusive-test/browser-credential acknowledgements. **Implemented for the reviewed entrypoints; CI now tests fail-closed behavior.**
-6. Complete the remaining entrypoint audit, including cloud enumeration and any external submission integrations. **In progress; no claim of full repository-wide coverage yet.**
+6. Make physical security output explicitly approved and non-executing; keep bounty submission draft-only until provider APIs and approval workflows are reviewed. **Implemented.**
+7. Complete the remaining entrypoint audit, including the cloud enumeration stub and future external submission integrations. **In progress; no claim of full repository-wide coverage yet.**
 
 ### P1 — Engagement controls
 1. Add scope expiry, evidence of authorization and target provenance to each run.
