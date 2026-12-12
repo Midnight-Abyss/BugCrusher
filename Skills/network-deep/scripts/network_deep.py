@@ -9,9 +9,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-from scope_guard import require_authorized_network, require_authorized_target
+from scope_guard import require_authorized_network, require_authorized_target, require_intrusive_tests
 
 def arp_poison(gateway, target):
+    require_intrusive_tests()
     gateway = require_authorized_network(gateway)
     target = require_authorized_network(target)
     print(f"[*] ARP poisoning: {gateway} -> {target}")
@@ -22,6 +23,7 @@ def arp_poison(gateway, target):
     ]
 
 def dns_spoof(target_domain, spoof_ip):
+    require_intrusive_tests()
     target_domain = require_authorized_target(target_domain)
     spoof_ip = require_authorized_network(spoof_ip)
     print(f"[*] DNS spoofing: {target_domain} -> {spoof_ip}")
@@ -32,6 +34,7 @@ def dns_spoof(target_domain, spoof_ip):
     ]
 
 def tunnel_pivot(target_net):
+    require_intrusive_tests()
     target_net = require_authorized_network(target_net)
     print(f"[*] Creating pivot tunnel to {target_net}")
     return [
@@ -41,6 +44,7 @@ def tunnel_pivot(target_net):
     ]
 
 def deep_scan(target_net):
+    require_intrusive_tests()
     target_net = require_authorized_network(target_net)
     print(f"[*] Deep scan: {target_net}")
     cmds = [
