@@ -13,13 +13,20 @@ import json
 import urllib.parse
 import requests
 from datetime import datetime
+from pathlib import Path
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT))
+from scope_guard import require_authorized_url
 from typing import Optional, Callable
 
 class BlindTester:
     def __init__(self, target_url: str, db_path: str = "/home/workspace/BugCrusher/vector_db.sqlite"):
-        self.target = target_url
+        self.target = require_authorized_url(target_url)
         self.db_path = db_path
         self.session = requests.Session()
+        self.session.max_redirects = 0
         self.session.headers.update({
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Accept': '*/*'
@@ -36,7 +43,7 @@ class BlindTester:
         for _ in range(5):
             start = time.perf_counter()
             try:
-                r = self.session.get(self.target, params={param: base_value}, timeout=10)
+                r = self.session.get(require_authorized_url(self.target), params={param: base_value}, timeout=10, allow_redirects=False)
                 elapsed = time.perf_counter() - start
                 timings.append(elapsed)
                 sizes.append(len(r.content))
@@ -67,7 +74,7 @@ class BlindTester:
         
         try:
             start = time.perf_counter()
-            r = self.session.get(self.target, params={param: payload}, timeout=15)
+            r = self.session.get(require_authorized_url(self.target), params={param: payload}, timeout=15, allow_redirects=False)
             elapsed = time.perf_counter() - start
             size = len(r.content)
             status = r.status_code
@@ -195,7 +202,7 @@ def run_quick_blind_test(target_url: str, params: list, categories: list = None)
     """One-shot blind test. Usage: python blind_test_engine.py <url> <param1,param2> [cat1,cat2]"""
     tester = BlindTester(target_url)
     results = tester.run_blind_scan(params, categories)
-    session_id = hashlib.md5(target.encode()).hexdigest()[:8]
+    session_id = hashlib.md5(target_url.encode()).hexdigest()[:8]
     tester.save_findings(session_id)
     return results
 
