@@ -119,6 +119,24 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
                     client.measure_baseline("q")
                 get.assert_not_called()
 
+
+    def test_scheduled_hunt_agent_requires_intrusive_ack_before_engine_import(self):
+        module = load_script(
+            "bugcrusher_scheduled_hunt_guard_test",
+            "hunt_agent.py",
+        )
+        scoped = {
+            "BUGCRUSHER_AUTHORIZED_SCOPE": "example.test",
+            "BUGCRUSHER_SCOPE_ACK": "I_HAVE_WRITTEN_AUTHORIZATION",
+        }
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, scoped, clear=True):
+            with patch.object(module, "DATA_DIR", Path(temp) / "data"), patch.object(
+                module, "REPORTS_DIR", str(Path(temp) / "reports")
+            ):
+                agent = module.HuntAgent()
+                with self.assertRaises(PermissionError):
+                    agent.run_hunt("example.test")
+
     def test_primary_hunt_engines_require_intrusive_ack_before_active_recon(self):
         scoped = {
             "BUGCRUSHER_AUTHORIZED_SCOPE": "example.test",
