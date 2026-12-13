@@ -19,7 +19,9 @@ def normalize_domain(value: str) -> str:
     raw = value.strip()
     if "://" in raw or any(char in raw for char in "/?#@:*"):
         raise ValueError("Provide a hostname only; URLs, ports, paths and wildcards are not accepted.")
-    host = raw.rstrip(".").lower()
+    if raw.endswith(".."):
+        raise ValueError("Target hostname may contain at most one trailing root dot.")
+    host = (raw[:-1] if raw.endswith(".") else raw).lower()
     try:
         ipaddress.ip_address(host)
     except ValueError:
