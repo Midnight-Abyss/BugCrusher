@@ -110,3 +110,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - CI now runs the repository-wide Python network/process AST inventory, executes its regression tests, and publishes the JSON review inventory as a workflow artifact.
 - Findings intentionally do not fail CI automatically: imports and call sites require contextual classification, and an automatic allow/deny rule would create false confidence. Audit errors remain explicit findings. This makes the inventory continuously reviewable without treating static analysis as authorization proof.
+
+
+## Cloud experimentation plan — 2026-12-14
+
+A project-specific alternatives matrix and prioritized, non-linear implementation path is maintained in [docs/EXPERIMENTAL_ALTERNATIVES.md](docs/EXPERIMENTAL_ALTERNATIVES.md). The plan separates low-risk local contract work, opt-in cloud prototypes, and production-only validation. No paid AWS resources or external provider accounts were provisioned as part of this planning commit. Local/offline behavior remains the baseline; provider migrations require parity tests and explicit operational approval.
