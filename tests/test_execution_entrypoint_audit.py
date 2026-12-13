@@ -1,7 +1,4 @@
-import json
-from pathlib import Path
-
-from scripts.audit_execution_entrypoints import audit_tree, main
+from scripts.audit_execution_entrypoints import audit_tree
 
 
 def test_audit_finds_network_and_process_entrypoints(tmp_path):
