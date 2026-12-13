@@ -125,3 +125,13 @@ class ScopeGuardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_domain_normalization_rejects_multiple_trailing_root_dots(self):
+        for target in ("example.com..", "example.com..."):
+            with self.subTest(target=target):
+                with self.assertRaises(ValueError):
+                    normalize_domain(target)
+
+    def test_domain_normalization_accepts_one_trailing_root_dot(self):
+        self.assertEqual(normalize_domain("Example.COM."), "example.com")
