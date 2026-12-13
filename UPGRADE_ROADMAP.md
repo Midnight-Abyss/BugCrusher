@@ -82,3 +82,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added the same gate to Blind Hunter baseline measurement; previously only payload testing and scan orchestration required approval.
 - Added regression tests that patch HTTP methods and prove no request is issued when written scope is present but intrusive approval is absent.
 - This closes the identified method-level gaps only. The broader repository-wide entrypoint audit remains in progress; other scripts and transitive integrations still require review.
+
+
+## Implementation update — 2026-12-13 (scheduled hunt authorization boundary)
+
+- The scheduled `HuntAgent.run_hunt` entrypoint now requires both the exact authorized-domain scope and the separate intrusive-test enable flag/acknowledgement before importing or invoking the active hunt engine.
+- Added a regression test proving a target with written scope but no intrusive approval is rejected at the scheduled-agent boundary.
+- This does not authorize unattended scanning by itself; operators must explicitly configure both controls, and the downstream engine retains its own per-operation checks.
