@@ -39,6 +39,7 @@ class BlindTester:
         
     def measure_baseline(self, param: str, base_value: str = "test") -> dict:
         """Establish baseline response metrics for a parameter."""
+        require_intrusive_tests()
         timings = []
         sizes = []
         statuses = []
