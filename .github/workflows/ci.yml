@@ -1,4 +1,4 @@
-name: BugCrusher Safety CI
+name: Bramble | Assessment Safety CI
 
 on:
   push:
