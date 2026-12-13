@@ -97,3 +97,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - **P1 — Least privilege:** define read-only provider scopes, per-integration credentials, request/time budgets, and auditable target/operation records.
 - **P2 — Isolation:** move intrusive engines into constrained worker processes with bounded CPU, memory, filesystem and network access.
 - **P3 — Reporting:** add reproducible finding provenance and explicit evidence/false-positive states. No cloud enumeration or active testing is enabled by default.
+
+
+## Implementation update — 2026-12-14 (execution entrypoint inventory)
+
+- Added a repository-wide Python AST inventory tool for network/process imports and recognizable call sites. It skips generated/virtualenv trees, records parse errors instead of silently omitting files, and emits human-readable or JSON output.
+- Added tests for aliased imports, network/process calls, skipped generated trees and syntax-error reporting.
+- This produces a review queue, not a proof of authorization: dynamic imports, indirect wrappers, native extensions, shell scripts and call-graph reachability are not fully modeled. The repository-wide gate remains open until every finding is manually classified and active call paths are tested against scope and intrusive-approval guards.
