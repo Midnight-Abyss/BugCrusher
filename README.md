@@ -37,3 +37,8 @@ Set `BUGCRUSHER_ROOT` to the project directory and `BUGCRUSHER_DATA_DIR` to a wr
 - The current scope guard is applied to primary hunt/recon entrypoints. Every bundled script and skill entrypoint still requires a separate boundary review.
 
 See [SECURITY.md](SECURITY.md) for the policy and [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized engineering work.
+
+
+## Static execution-surface inventory
+
+Run `python scripts/audit_execution_entrypoints.py .` to inventory Python network and process imports/call sites, or add `--json` for machine-readable output. Treat every result as requiring review; this AST scan does not prove a call is guarded and cannot see dynamic imports, native extensions, shell scripts or all indirect call paths. CI must not use this tool to authorize or execute scans.
