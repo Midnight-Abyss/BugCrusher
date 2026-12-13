@@ -66,3 +66,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Provider names are sourced from one canonical supported-provider set.
 - Regression coverage ensures importing or querying capability status does not activate SDKs, discover credentials or make network requests.
 - Provider-specific cloud enumeration remains intentionally unimplemented until authorization, least-privilege identity, read-only API scopes, request budgets and audit controls are designed and tested.
+
+
+## Implementation update — 2026-12-13 (cloud placeholder static audit)
+
+- Added an AST-based regression guard that rejects cloud SDK, HTTP, socket and subprocess imports in the disabled CloudStrike placeholder.
+- The guard also rejects environment lookup through `getenv`, preventing the placeholder from silently growing credential-discovery behavior.
+- Provider enumeration remains disabled; this is a focused placeholder boundary check, not a complete audit of every repository entrypoint.
