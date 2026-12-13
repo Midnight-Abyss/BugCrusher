@@ -73,3 +73,12 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added an AST-based regression guard that rejects cloud SDK, HTTP, socket and subprocess imports in the disabled CloudStrike placeholder.
 - The guard also rejects environment lookup through `getenv`, preventing the placeholder from silently growing credential-discovery behavior.
 - Provider enumeration remains disabled; this is a focused placeholder boundary check, not a complete audit of every repository entrypoint.
+
+ 
+## Implementation update — 2026-12-13 (GraphQL and blind-probe authorization audit)
+
+- Reconnaissance found several HTTP methods that validated target scope but did not require the separate intrusive-test acknowledgement before issuing requests.
+- Added the intrusive approval gate to GraphQL schema introspection, field duplication, Apollo trace probing and SDL enumeration.
+- Added the same gate to Blind Hunter baseline measurement; previously only payload testing and scan orchestration required approval.
+- Added regression tests that patch HTTP methods and prove no request is issued when written scope is present but intrusive approval is absent.
+- This closes the identified method-level gaps only. The broader repository-wide entrypoint audit remains in progress; other scripts and transitive integrations still require review.
