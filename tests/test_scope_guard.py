@@ -133,7 +133,7 @@ class ScopeGuardTests(unittest.TestCase):
         self.assertEqual(normalize_domain("Example.COM."), "example.com")
 
     def test_unicode_idna_dot_separator_is_canonicalized(self):
-        self.assertEqual(normalize_domain("example\\u3002com"), "example.com")
+        self.assertEqual(normalize_domain("example。com"), "example.com")
 
 
 if __name__ == "__main__":
