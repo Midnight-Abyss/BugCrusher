@@ -42,7 +42,7 @@ class SubmissionDraftTests(unittest.TestCase):
             {"description": "d" * 20001},
             {"poc": "p" * 20001},
             {"description": 123},
-            {"title": "bad\\x00title"},
+            {"title": "bad\x00title"},
             {"unexpected": "x"} | {f"field_{i}": "x" for i in range(32)},
         ]
         for finding in invalid_findings:
