@@ -1,4 +1,7 @@
-# BugCrusher
+# Bramble
+
+An experimental security assessment and vulnerability research toolkit with explicit authorization boundaries.
+
 
 BugCrusher is an experimental security assessment and vulnerability research toolkit. Active reconnaissance is restricted to explicitly authorized domains.
 
