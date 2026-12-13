@@ -46,3 +46,11 @@ Every active execution path enforces written scope, budgets and a stop condition
 - [x] Align the README and security policy with the actual two-stage domain-scope and intrusive-action requirements.
 - [x] Require separate CIDR approval for Nmap, validate every DNS answer and pass literal IPs to prevent Nmap from re-resolving a hostname after validation.
 - [x] Add tests proving Nmap fails closed without CIDR approval and rejects mixed in-scope/out-of-scope DNS answers.
+
+
+## Implementation update — 2026-12-13
+
+### Authorization hostname canonicalization
+- Reject multiple trailing DNS root dots instead of silently collapsing ambiguous host representations; retain support for one valid trailing root dot.
+
+This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
