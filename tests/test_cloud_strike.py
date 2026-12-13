@@ -40,10 +40,6 @@ class CloudStrikePlaceholderTests(unittest.TestCase):
             MODULE.CloudStrike(provider="unknown")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_cloud_placeholder_has_no_network_or_credential_capability_surface(self):
         import ast
 
@@ -62,3 +58,7 @@ if __name__ == "__main__":
         self.assertFalse(imported & forbidden_imports)
         self.assertNotIn("getenv", {node.attr for node in ast.walk(tree)
                                    if isinstance(node, ast.Attribute)})
+
+
+if __name__ == "__main__":
+    unittest.main()
