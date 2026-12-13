@@ -89,3 +89,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The scheduled `HuntAgent.run_hunt` entrypoint now requires both the exact authorized-domain scope and the separate intrusive-test enable flag/acknowledgement before importing or invoking the active hunt engine.
 - Added a regression test proving a target with written scope but no intrusive approval is rejected at the scheduled-agent boundary.
 - This does not authorize unattended scanning by itself; operators must explicitly configure both controls, and the downstream engine retains its own per-operation checks.
+
+
+## Remaining release phases — 2026-12-14
+
+- **P0 — Authorization closure:** complete a repository-wide inventory of network/process entrypoints and prove every active path reaches the correct domain/CIDR and intrusive-test acknowledgement before network activity. Existing guards cover identified entrypoints, not every script by formal proof.
+- **P1 — Least privilege:** define read-only provider scopes, per-integration credentials, request/time budgets, and auditable target/operation records.
+- **P2 — Isolation:** move intrusive engines into constrained worker processes with bounded CPU, memory, filesystem and network access.
+- **P3 — Reporting:** add reproducible finding provenance and explicit evidence/false-positive states. No cloud enumeration or active testing is enabled by default.
