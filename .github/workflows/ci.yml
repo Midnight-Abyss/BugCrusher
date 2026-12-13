@@ -32,7 +32,10 @@ jobs:
           Skills/auto-submit/scripts/auto_submit.py
           tests/test_auto_submit.py
           tests/test_scope_guard.py tests/test_active_entrypoint_guards.py
+          tests/test_cloud_strike.py
           tests/test_execution_hive_network_scope.py
+      - name: Run cloud adapter capability tests
+        run: python -m unittest discover -s tests -p 'test_cloud_strike.py' -v
       - name: Run authorization scope tests
         run: python -m unittest discover -s tests -p 'test_scope_guard.py' -v
       - name: Run active entrypoint guard tests
