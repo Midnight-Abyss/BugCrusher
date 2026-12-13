@@ -104,3 +104,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added a repository-wide Python AST inventory tool for network/process imports and recognizable call sites. It skips generated/virtualenv trees, records parse errors instead of silently omitting files, and emits human-readable or JSON output.
 - Added tests for aliased imports, network/process calls, skipped generated trees and syntax-error reporting.
 - This produces a review queue, not a proof of authorization: dynamic imports, indirect wrappers, native extensions, shell scripts and call-graph reachability are not fully modeled. The repository-wide gate remains open until every finding is manually classified and active call paths are tested against scope and intrusive-approval guards.
+
+
+## Implementation update — 2026-12-14 (CI execution-surface inventory)
+
+- CI now runs the repository-wide Python network/process AST inventory, executes its regression tests, and publishes the JSON review inventory as a workflow artifact.
+- Findings intentionally do not fail CI automatically: imports and call sites require contextual classification, and an automatic allow/deny rule would create false confidence. Audit errors remain explicit findings. This makes the inventory continuously reviewable without treating static analysis as authorization proof.
