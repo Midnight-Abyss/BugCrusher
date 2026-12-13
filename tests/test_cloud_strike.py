@@ -20,6 +20,13 @@ class CloudStrikePlaceholderTests(unittest.TestCase):
     def test_module_imports_without_cloud_sdk_or_network_dependencies(self):
         self.assertTrue(hasattr(MODULE, "CloudStrike"))
 
+    def test_capability_report_never_claims_cloud_enumeration_is_available(self):
+        report = MODULE.CloudStrike.capability_report()
+        self.assertFalse(report["available"])
+        self.assertFalse(report["network_enabled"])
+        self.assertFalse(report["credential_discovery_enabled"])
+        self.assertEqual(report["supported_providers"], ["aws", "azure", "gcp"])
+
     def test_supported_provider_fails_closed_as_unimplemented(self):
         for provider in ("aws", "gcp", "azure"):
             with self.subTest(provider=provider):
