@@ -6,7 +6,7 @@ Usage: python3 hunt_agent.py [target]
 """
 import sys, sqlite3, datetime, subprocess, os, hashlib
 from pathlib import Path
-from scope_guard import require_authorized_target
+from scope_guard import require_authorized_target, require_intrusive_tests
 
 ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().parent)).expanduser()
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
@@ -43,6 +43,7 @@ class HuntAgent:
     
     def run_hunt(self, target):
         target = require_authorized_target(target)
+        require_intrusive_tests()
         print(f"[*] Starting hunt: {target}")
         # Import and run hunt engine
         sys.path.insert(0, '/home/workspace/BugCrusher')
