@@ -10,13 +10,13 @@ Keep active security testing restricted to explicitly authorized assets, then ma
 2. Reject out-of-scope domains, IP literals, URLs, ports and wildcard entries. **Implemented and tested.**
 3. Ignore local runtime databases, logs, reports, workspaces and credentials for future untracked files. **Implemented; existing tracked artifacts remain.**
 4. Review tracked runtime/session artifacts locally and decide on credential rotation and history cleanup. **Operator action required.**
-5. Audit every direct skill/script entrypoint; the scope guard is not yet proven to cover every bundled tool.
+5. Audit every direct skill/script entrypoint; the primary hunt/recon paths have scope gates, but universal coverage is not proven. **Cloud Strike is now explicitly disabled as an incomplete placeholder; it performs no cloud API or network operations.**
 
 ### P1 — Engagement controls
-1. Add scope expiry, evidence of authorization and target provenance to each run.
-2. Add per-target request, concurrency and time budgets.
-3. Enforce outbound allowlists at the network boundary, not only in argument validation.
-4. Add a global stop control, cancellation propagation and tamper-evident audit logs.
+1. Add scope expiry, evidence of authorization and target provenance to each run.\n2. Implement Cloud Strike only after provider-specific identity, account/project/subscription allowlists, read-only IAM policy, request budgets and audit evidence are designed and tested.
+3. Add per-target request, concurrency and time budgets.
+4. Enforce outbound allowlists at the network boundary, not only in argument validation.
+5. Add a global stop control, cancellation propagation and tamper-evident audit logs.
 
 ### P2 — Portability and quality
 1. Replace hard-coded workspace paths with configurable project/data roots. **Implemented for primary hunt and recon entrypoints.**
