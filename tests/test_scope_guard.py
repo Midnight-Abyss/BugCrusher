@@ -123,10 +123,6 @@ class ScopeGuardTests(unittest.TestCase):
         })
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_domain_normalization_rejects_multiple_trailing_root_dots(self):
         for target in ("example.com..", "example.com..."):
             with self.subTest(target=target):
@@ -135,3 +131,10 @@ if __name__ == "__main__":
 
     def test_domain_normalization_accepts_one_trailing_root_dot(self):
         self.assertEqual(normalize_domain("Example.COM."), "example.com")
+
+    def test_unicode_idna_dot_separator_is_canonicalized(self):
+        self.assertEqual(normalize_domain("example\\u3002com"), "example.com")
+
+
+if __name__ == "__main__":
+    unittest.main()
