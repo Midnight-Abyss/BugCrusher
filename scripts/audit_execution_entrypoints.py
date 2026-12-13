@@ -75,7 +75,7 @@ class EntrypointVisitor(ast.NodeVisitor):
                     "line": node.lineno, "kind": "network-call",
                     "symbol": function.id,
                 })
-            elif root in PROCESS_MODULES and function.id in PROCESS_CALLS:
+            elif root in PROCESS_MODULES:
                 self.findings.append({
                     "line": node.lineno, "kind": "process-call",
                     "symbol": function.id,
