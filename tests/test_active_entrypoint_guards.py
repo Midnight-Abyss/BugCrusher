@@ -78,6 +78,47 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
                 module.BlindTester("https://outside.example.test/")
 
 
+
+    def test_graphql_read_probes_require_intrusive_ack_before_http(self):
+        module = load_script(
+            "bugcrusher_graphql_read_probe_guard_test",
+            "Skills/graphql-assassin/scripts/graphql_assassin.py",
+        )
+        scoped = {
+            "BUGCRUSHER_AUTHORIZED_SCOPE": "example.test",
+            "BUGCRUSHER_SCOPE_ACK": "I_HAVE_WRITTEN_AUTHORIZATION",
+        }
+        with patch.dict(os.environ, scoped, clear=True):
+            client = module.GraphQLAssassin("https://example.test/graphql")
+            with patch.object(client.session, "post") as post:
+                for probe in (
+                    client.introspect,
+                    lambda: client.field_duplication("{ viewer { id } }"),
+                    client.trace_test,
+                    client.sdl_enum,
+                ):
+                    with self.assertRaises(PermissionError):
+                        probe()
+                post.assert_not_called()
+
+    def test_blind_baseline_requires_intrusive_ack_before_http(self):
+        module = load_script(
+            "bugcrusher_blind_baseline_guard_test",
+            "Skills/blind-hunter/scripts/blind_test_engine.py",
+        )
+        scoped = {
+            "BUGCRUSHER_AUTHORIZED_SCOPE": "example.test",
+            "BUGCRUSHER_SCOPE_ACK": "I_HAVE_WRITTEN_AUTHORIZATION",
+        }
+        with patch.dict(os.environ, scoped, clear=True), tempfile.TemporaryDirectory() as temp:
+            client = module.BlindTester(
+                "https://example.test/", db_path=str(Path(temp) / "blind.sqlite")
+            )
+            with patch.object(client.session, "get") as get:
+                with self.assertRaises(PermissionError):
+                    client.measure_baseline("q")
+                get.assert_not_called()
+
     def test_primary_hunt_engines_require_intrusive_ack_before_active_recon(self):
         scoped = {
             "BUGCRUSHER_AUTHORIZED_SCOPE": "example.test",
