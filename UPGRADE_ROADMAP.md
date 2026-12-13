@@ -32,6 +32,10 @@ Keep active security testing restricted to explicitly authorized assets, then ma
 2. Add reproducible scan plans and human approval gates.
 3. Add multi-agent coordination only after scope, budget and stop controls are enforced everywhere.
 
+### Local submission draft boundary
+- Bound program identifiers and report fields; reject control characters, oversized payloads and non-text values before retaining drafts.
+- Normalize draft timestamps to UTC. The adapter remains local-only and does not transmit reports.
+
 ## Non-linear implementation workflow
 Complete a safety boundary before adding another active tool. Continue independent test, portability and reporting work when an integration is blocked. Never run a scan as part of CI; CI validates the guardrails only.
 

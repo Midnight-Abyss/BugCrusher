@@ -1,12 +1,30 @@
 #!/usr/bin/env python3
-"""Prepare local vulnerability-report drafts.
+"""Prepare bounded local vulnerability-report drafts.
 
 No API requests are made and no report is submitted to a bounty platform.
 External submission integrations require a separate reviewed implementation.
 """
 import json
+import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+_PROGRAM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_ALLOWED_PLATFORMS = frozenset({"hackerone", "bugcrowd", "openbb"})
+
+
+def _bounded_text(value, field, maximum, *, required=False, allow_newlines=False):
+    if not isinstance(value, str):
+        raise ValueError(f"{field} must be a string")
+    if required and not value.strip():
+        raise ValueError(f"{field} is required")
+    if len(value) > maximum:
+        raise ValueError(f"{field} exceeds the {maximum}-character limit")
+    allowed = {"\t", "\n", "\r"} if allow_newlines else set()
+    if any(ord(char) < 32 and char not in allowed or ord(char) == 127 for char in value):
+        raise ValueError(f"{field} contains control characters")
+    return value
 
 
 class AutoSubmitBot:
@@ -14,16 +32,28 @@ class AutoSubmitBot:
         self.submissions = []
 
     def _prepare(self, platform, program, finding):
+        if platform not in _ALLOWED_PLATFORMS:
+            raise ValueError("Unsupported submission platform")
+        if not isinstance(program, str) or not _PROGRAM_RE.fullmatch(program):
+            raise ValueError("Program identifier must be 1-128 safe characters")
         if not isinstance(finding, dict):
             raise ValueError("Finding must be a JSON object.")
+        if len(finding) > 32:
+            raise ValueError("Finding contains too many fields")
+
+        title = _bounded_text(finding.get("title", "Untitled finding"), "title", 200, required=True)
+        severity = _bounded_text(finding.get("severity", "unrated"), "severity", 32, required=True)
+        description = _bounded_text(finding.get("description", ""), "description", 20000, allow_newlines=True)
+        poc = _bounded_text(finding.get("poc", ""), "poc", 20000, allow_newlines=True)
+
         submission = {
             "platform": platform,
             "program": program,
-            "title": str(finding.get("title", "Untitled finding"))[:200],
-            "severity": str(finding.get("severity", "unrated")),
-            "description": str(finding.get("description", "")),
-            "poc": str(finding.get("poc", "")),
-            "timestamp": datetime.now().isoformat(),
+            "title": title,
+            "severity": severity,
+            "description": description,
+            "poc": poc,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "status": "draft",
             "submitted": False
         }
@@ -68,7 +98,4 @@ if __name__ == "__main__":
         draft = bot.submit(platform, program, finding)
         print(json.dumps(draft, indent=2))
     else:
-        print("Usage: python auto_submit.py <platform> <program> <finding.json>")
-        print("       python auto_submit.py --status")
-        print("\nThis command prepares a local draft only; it does not submit reports.")
-        sys.exit(2)
+        print("Usage: python auto_submit.py <platform> <program> <finding.json> | --status")
