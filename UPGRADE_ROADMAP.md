@@ -66,3 +66,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Provider names are sourced from one canonical supported-provider set.
 - Regression coverage ensures importing or querying capability status does not activate SDKs, discover credentials or make network requests.
 - Provider-specific cloud enumeration remains intentionally unimplemented until authorization, least-privilege identity, read-only API scopes, request budgets and audit controls are designed and tested.
+
+
+## Implementation update — 2026-12-14 (scope-guard regression discovery)
+
+- Moved the trailing-root-dot regression tests into the discovered ScopeGuardTests class; they had previously been nested after the module's unittest entrypoint and were not part of normal discovery.
+- Added an IDNA dot-separator regression using a literal ideographic full stop (U+3002), confirming it canonicalizes to the same ASCII DNS boundary before authorization comparison.
+- No active scans were run. Validation: BugCrusher Safety CI passed on commit c42f0f8a.
