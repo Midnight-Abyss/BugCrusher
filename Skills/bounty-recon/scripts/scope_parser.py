@@ -10,6 +10,12 @@ from datetime import datetime
 H1_API = "https://api.hackerone.com/v1"
 BC_API = "https://bugcrowd.com"
 
+
+def _valid_program_handle(handle: str) -> bool:
+    """Accept only a platform slug; never let caller input alter the request path."""
+    return isinstance(handle, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}", handle) is not None
+
+
 def parse_hackerone(handle: str, api_key: str = None) -> dict:
     """Parse HackerOne program scope."""
     result = {
@@ -21,6 +27,9 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
         "last_activity": None,
         "bounty_availability": True
     }
+    if not _valid_program_handle(handle):
+        result["error"] = "Invalid program handle"
+        return result
     try:
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         resp = requests.get(f"{H1_API}/programs/{handle}", headers=headers, timeout=10)
@@ -66,6 +75,9 @@ def parse_bugcrowd(handle: str) -> dict:
         "last_activity": None,
         "bounty_availability": True
     }
+    if not _valid_program_handle(handle):
+        result["error"] = "Invalid program handle"
+        return result
     try:
         resp = requests.get(f"{BC_API}/api/v1/programs/{handle}", timeout=10)
         if resp.status_code == 200:
