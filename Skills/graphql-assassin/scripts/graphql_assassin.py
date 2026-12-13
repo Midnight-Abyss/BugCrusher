@@ -31,7 +31,8 @@ class GraphQLAssassin:
         self.findings = []
     
     def introspect(self) -> Dict:
-        """Full schema introspection."""
+        """Full schema introspection; active endpoint probing requires approval."""
+        require_intrusive_tests()
         query = {"query": "{ __schema { types { name kind description fields { name type { name kind } } } } }"}
         try:
             r = self.session.post(self.endpoint, json=query, timeout=15, allow_redirects=False)
@@ -84,6 +85,7 @@ class GraphQLAssassin:
     
     def field_duplication(self, query: str) -> Dict:
         """Duplicate fields to extract additional data via resolver mismatch."""
+        require_intrusive_tests()
         duped = re.sub(r'(\w+)\s*\{', lambda m: m.group(0) + m.group(0), query)
         query = {"query": duped}
         try:
@@ -97,6 +99,7 @@ class GraphQLAssassin:
     
     def trace_test(self) -> Dict:
         """Test for apollo-trace potential information disclosure."""
+        require_intrusive_tests()
         headers = {"X-Apollo-Tracing": "1"}
         try:
             r = self.session.post(self.endpoint, json={"query": "{ __typename }"}, headers=headers, timeout=10, allow_redirects=False)
@@ -110,6 +113,7 @@ class GraphQLAssassin:
     
     def sdl_enum(self) -> List[str]:
         """Enumerate available types via SDL probe."""
+        require_intrusive_tests()
         types = []
         probes = ["User", "Admin", "Query", "Mutation", "Subscription", "String", "Int", "Boolean", 
                   "Float", "ID", "DateTime", "UUID", "JSON", "Upload", "Pagination", "Connection"]
