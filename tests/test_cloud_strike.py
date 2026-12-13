@@ -42,3 +42,23 @@ class CloudStrikePlaceholderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_cloud_placeholder_has_no_network_or_credential_capability_surface(self):
+        import ast
+
+        source = MODULE_PATH.read_text()
+        tree = ast.parse(source)
+        forbidden_imports = {
+            "boto3", "botocore", "google", "azure", "requests", "httpx",
+            "urllib", "socket", "subprocess",
+        }
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".")[0])
+        self.assertFalse(imported & forbidden_imports)
+        self.assertNotIn("getenv", {node.attr for node in ast.walk(tree)
+                                   if isinstance(node, ast.Attribute)})
