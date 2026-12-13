@@ -18,6 +18,6 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compile guarded entrypoints
-        run: python -m py_compile scope_guard.py hunt_engine.py hunt_agent.py recon_agent.py
+        run: python -m py_compile scope_guard.py hunt_engine.py hunt_agent.py recon_agent.py Skills/cloud-strike/scripts/cloud_enum.py
       - name: Run authorization scope tests
-        run: python -m unittest discover -s tests -p 'test_scope_guard.py' -v
+        run: python -m unittest discover -s tests -p 'test_scope_guard.py' -v\n      - name: Verify incomplete cloud adapter stays disabled\n        run: python -m unittest discover -s tests -p 'test_cloud_strike.py' -v
