@@ -19,3 +19,7 @@ Isolation and authorization tests precede remote execution. RAG experiments can 
 
 ## Acceptance
 Written scope, deny-by-default tools, per-job sandbox, no host credential inheritance, bounded egress, immutable evidence and teardown.
+
+## AWS emerging capability to evaluate
+
+- **Amazon Bedrock AgentCore Runtime:** the newer runtime and runtime-instance options are available in Mumbai, making it a viable isolated-agent experiment alongside Modal Sandboxes. Runtime instances use provisioned EC2-backed capacity and incur compute charges; the newer microVM runtime has different lifecycle and pricing characteristics. Evaluate tool authorization, identity, network egress, session persistence and teardown independently. Do not assume every AgentCore capability (notably the Harness) is available in the same region. See https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html and https://aws.amazon.com/about-aws/whats-new/2026/11/agentcore-aws-regions/.
