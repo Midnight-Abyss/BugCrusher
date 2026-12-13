@@ -34,6 +34,16 @@ jobs:
           tests/test_scope_guard.py tests/test_active_entrypoint_guards.py
           tests/test_cloud_strike.py
           tests/test_execution_hive_network_scope.py
+      - name: Inventory Python network and process entrypoints
+        run: python scripts/audit_execution_entrypoints.py . --json > execution-entrypoint-inventory.json
+      - name: Test static execution-surface inventory
+        run: python -m unittest discover -s tests -p 'test_execution_entrypoint_audit.py' -v
+      - name: Upload execution entrypoint review inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: execution-entrypoint-inventory
+          path: execution-entrypoint-inventory.json
+          if-no-files-found: error
       - name: Run cloud adapter capability tests
         run: python -m unittest discover -s tests -p 'test_cloud_strike.py' -v
       - name: Run authorization scope tests
