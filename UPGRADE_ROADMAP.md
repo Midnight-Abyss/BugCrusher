@@ -58,3 +58,11 @@ Every active execution path enforces written scope, budgets and a stop condition
 - Reject multiple trailing DNS root dots instead of silently collapsing ambiguous host representations; retain support for one valid trailing root dot.
 
 This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
+
+
+## Implementation update — 2026-12-13 (cloud adapter capability contract)
+
+- The CloudStrike placeholder now exposes a machine-readable capability report that explicitly states provider enumeration, network access and credential discovery are unavailable.
+- Provider names are sourced from one canonical supported-provider set.
+- Regression coverage ensures importing or querying capability status does not activate SDKs, discover credentials or make network requests.
+- Provider-specific cloud enumeration remains intentionally unimplemented until authorization, least-privilege identity, read-only API scopes, request budgets and audit controls are designed and tested.
