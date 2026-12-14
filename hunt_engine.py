@@ -54,8 +54,8 @@ class BugCrusher:
     @staticmethod
     def _terminate_process_tree(process, grace_seconds=2):
         """Terminate the complete child process group, escalating when needed."""
-        if process.poll() is not None:
-            return
+        # Signal the process group even if its leader exited: descendants may
+        # still be alive and holding inherited resources.
         try:
             if os.name == "nt":
                 try:
