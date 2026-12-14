@@ -15,7 +15,7 @@ import hashlib
 import shutil
 from datetime import datetime
 from pathlib import Path
-from scope_guard import require_authorized_target, require_authorized_url, require_intrusive_tests
+from scope_guard import require_authorized_target, require_authorized_url, require_intrusive_tests, require_execution_enabled
 
 ROOT_DIR = Path(os.environ.get("BUGCRUSHER_ROOT", Path(__file__).resolve().parent)).expanduser()
 DATA_DIR = Path(os.environ.get("BUGCRUSHER_DATA_DIR", str(ROOT_DIR / "data"))).expanduser()
@@ -51,7 +51,8 @@ class BugCrusher:
         print(f"[{self.session_id[:8]}] Workspace: {WORKSPACE}")
     
     def _safe_subprocess(self, args, timeout=30, capture=True):
-        """Safe subprocess without shell=True."""
+        """Safe subprocess without shell=True; honor the global stop before each launch."""
+        require_execution_enabled()
         try:
             result = subprocess.run(
                 args,
