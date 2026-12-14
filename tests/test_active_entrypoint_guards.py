@@ -130,6 +130,67 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
                         hunter._safe_subprocess(["echo", "must-not-run"])
                     run.assert_not_called()
 
+    def test_hunt_engine_stops_and_terminates_running_process_group(self):
+        module = load_script("bugcrusher_active_process_stop_test", "hunt_engine.py")
+        hunter = object.__new__(module.BugCrusher)
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "STOP"
+            environment = {"BUGCRUSHER_KILL_SWITCH_FILE": str(marker)}
+            class FakeProcess:
+                pid = 4242
+                returncode = None
+                def __init__(self):
+                    self.communicate_calls = 0
+                    self.terminated = False
+                def poll(self):
+                    return self.returncode
+                def communicate(self, timeout=None):
+                    self.communicate_calls += 1
+                    if self.communicate_calls == 1:
+                        marker.write_text("stop", encoding="utf-8")
+                        raise module.subprocess.TimeoutExpired(["fake"], timeout)
+                    self.returncode = -15
+                    return (b"", b"")
+                def terminate(self):
+                    self.terminated = True
+                    self.returncode = -15
+                def kill(self):
+                    self.returncode = -9
+            fake = FakeProcess()
+            with patch.dict(os.environ, environment, clear=True):
+                with patch.object(module.subprocess, "Popen", return_value=fake):
+                    with patch.object(module.os, "killpg", side_effect=lambda _pid, _sig: fake.terminate()):
+                        with self.assertRaises(PermissionError):
+                            hunter._safe_subprocess(["fake-child"], timeout=5)
+            self.assertTrue(fake.terminated)
+            self.assertGreaterEqual(fake.communicate_calls, 2)
+
+    def test_hunt_engine_timeout_terminates_running_process_group(self):
+        module = load_script("bugcrusher_timeout_process_group_test", "hunt_engine.py")
+        hunter = object.__new__(module.BugCrusher)
+        class FakeProcess:
+            pid = 4343
+            returncode = None
+            terminated = False
+            def poll(self):
+                return self.returncode
+            def communicate(self, timeout=None):
+                if self.returncode is None:
+                    raise module.subprocess.TimeoutExpired(["fake"], timeout)
+                return (b"", b"")
+            def terminate(self):
+                self.terminated = True
+                self.returncode = -15
+            def kill(self):
+                self.returncode = -9
+        fake = FakeProcess()
+        with patch.dict(os.environ, {}, clear=True):
+            with patch.object(module.subprocess, "Popen", return_value=fake):
+                with patch.object(module.os, "killpg", side_effect=lambda _pid, _sig: fake.terminate()):
+                    result = hunter._safe_subprocess(["fake-child"], timeout=0.01)
+        self.assertIsNone(result)
+        self.assertTrue(fake.terminated)
+
     def test_recon_port_scan_stops_between_socket_operations(self):
         module = load_script("bugcrusher_stop_marker_recon_test", "recon_agent.py")
         with tempfile.TemporaryDirectory() as temp:
