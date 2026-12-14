@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 
 from scope_guard import (
     ACKNOWLEDGEMENT,
@@ -15,10 +17,46 @@ from scope_guard import (
     require_intrusive_tests,
     require_browser_credential_tests,
     require_physical_tests,
+    require_execution_enabled,
 )
 
 
 class ScopeGuardTests(unittest.TestCase):
+    def test_operator_kill_switch_blocks_all_guarded_execution(self):
+        scoped = {
+            "BUGCRUSHER_AUTHORIZED_SCOPE": "example.com",
+            "BUGCRUSHER_SCOPE_ACK": ACKNOWLEDGEMENT,
+            "BUGCRUSHER_AUTHORIZED_CIDRS": "192.0.2.0/24",
+            "BUGCRUSHER_CIDR_ACK": NETWORK_ACKNOWLEDGEMENT,
+            "BUGCRUSHER_ENABLE_INTRUSIVE_TESTS": "true",
+            "BUGCRUSHER_INTRUSIVE_TEST_ACK": INTRUSIVE_ACKNOWLEDGEMENT,
+            "BUGCRUSHER_ENABLE_BROWSER_CREDENTIAL_TESTS": "true",
+            "BUGCRUSHER_BROWSER_CREDENTIAL_ACK": BROWSER_ACKNOWLEDGEMENT,
+            "BUGCRUSHER_ENABLE_PHYSICAL_TESTS": "true",
+            "BUGCRUSHER_PHYSICAL_TEST_ACK": PHYSICAL_ACKNOWLEDGEMENT,
+            "BUGCRUSHER_KILL_SWITCH": "true",
+        }
+        guarded_calls = (
+            lambda: require_authorized_target("example.com", scoped),
+            lambda: require_authorized_url("https://example.com/", scoped),
+            lambda: require_authorized_network("192.0.2.10", scoped),
+            lambda: require_intrusive_tests(scoped),
+            lambda: require_browser_credential_tests(scoped),
+            lambda: require_physical_tests(scoped),
+        )
+        for call in guarded_calls:
+            with self.subTest(call=call), self.assertRaises(PermissionError):
+                call()
+
+    def test_marker_file_kill_switch_halts_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "STOP"
+            env = {"BUGCRUSHER_KILL_SWITCH_FILE": str(marker)}
+            require_execution_enabled(env)
+            marker.write_text("operator stop", encoding="utf-8")
+            with self.assertRaises(PermissionError):
+                require_execution_enabled(env)
+
     def test_exact_domain_and_subdomains_are_in_scope(self):
         allowed = {"example.com"}
         self.assertTrue(is_authorized_target("example.com", allowed))
