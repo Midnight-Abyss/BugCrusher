@@ -6,6 +6,7 @@ Fixed: No shell=True, no bare except, all domains covered.
 """
 
 import subprocess
+import math
 import sys
 import json
 import sqlite3
@@ -92,8 +93,14 @@ class BugCrusher:
     def _safe_subprocess(self, args, timeout=30, capture=True):
         """Run without a shell and stop the entire process group on timeout or kill switch."""
         require_execution_enabled()
-        if timeout is not None and (not isinstance(timeout, (int, float)) or timeout <= 0):
-            raise ValueError("Subprocess timeout must be a positive number or None")
+        if (
+            not isinstance(timeout, (int, float))
+            or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+            or timeout > 300
+        ):
+            raise ValueError("Subprocess timeout must be finite, positive and no greater than 300 seconds")
 
         try:
             process = subprocess.Popen(
