@@ -120,3 +120,47 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_hunt_engine_subprocess_honors_stop_marker_before_launch(self):
+        module = load_script("bugcrusher_stop_marker_hunt_test", "hunt_engine.py")
+        hunter = object.__new__(module.BugCrusher)
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "STOP"
+            marker.write_text("stop", encoding="utf-8")
+            with patch.dict(os.environ, {"BUGCRUSHER_KILL_SWITCH_FILE": str(marker)}, clear=True):
+                with patch.object(module.subprocess, "run") as run:
+                    with self.assertRaises(PermissionError):
+                        hunter._safe_subprocess(["echo", "must-not-run"])
+                    run.assert_not_called()
+
+    def test_recon_port_scan_stops_between_socket_operations(self):
+        module = load_script("bugcrusher_stop_marker_recon_test", "recon_agent.py")
+        with tempfile.TemporaryDirectory() as temp:
+            marker = Path(temp) / "STOP"
+            environment = {
+                "BUGCRUSHER_KILL_SWITCH_FILE": str(marker),
+                "BUGCRUSHER_AUTHORIZED_CIDRS": "192.0.2.0/24",
+                "BUGCRUSHER_CIDR_ACK": "I_HAVE_WRITTEN_AUTHORIZATION_FOR_NETWORKS",
+                "BUGCRUSHER_ENABLE_INTRUSIVE_TESTS": "true",
+                "BUGCRUSHER_INTRUSIVE_TEST_ACK": "I_HAVE_APPROVED_INTRUSIVE_TESTS",
+            }
+            class FakeSocket:
+                calls = 0
+                closed = 0
+                def settimeout(self, _timeout):
+                    pass
+                def connect_ex(self, _address):
+                    self.calls += 1
+                    marker.write_text("stop", encoding="utf-8")
+                    return 1
+                def close(self):
+                    self.closed += 1
+
+            fake = FakeSocket()
+            with patch.dict(os.environ, environment, clear=True):
+                with patch.object(module.socket, "socket", return_value=fake):
+                    with self.assertRaises(PermissionError):
+                        module.port_scan("192.0.2.10", ports=(80, 443))
+            self.assertEqual(fake.calls, 1)
+            self.assertEqual(fake.closed, 1)
