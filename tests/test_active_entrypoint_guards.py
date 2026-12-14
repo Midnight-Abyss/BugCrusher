@@ -118,10 +118,6 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
         self.assertIn("[BLOCKED]", output.getvalue())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_hunt_engine_subprocess_honors_stop_marker_before_launch(self):
         module = load_script("bugcrusher_stop_marker_hunt_test", "hunt_engine.py")
         hunter = object.__new__(module.BugCrusher)
@@ -164,3 +160,9 @@ if __name__ == "__main__":
                         module.port_scan("192.0.2.10", ports=(80, 443))
             self.assertEqual(fake.calls, 1)
             self.assertEqual(fake.closed, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
