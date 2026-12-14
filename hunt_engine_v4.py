@@ -6,6 +6,8 @@ Fixed: No shell=True, no bare except, all domains covered.
 """
 
 import subprocess
+import signal
+import math
 import json
 import sqlite3
 import os
@@ -50,18 +52,85 @@ class BugCrusher:
         print(f"[{self.session_id[:8]}] BugCrusher Hunt Engine v4 initialized")
         print(f"[{self.session_id[:8]}] Workspace: {WORKSPACE}")
     
-    def _safe_subprocess(self, args, timeout=30, capture=True):
-        """Safe subprocess without shell=True; honor the global stop before each launch."""
-        require_execution_enabled()
+    @staticmethod
+    def _terminate_process_tree(process, grace_seconds=2):
+        """Terminate the complete child process group, escalating when needed."""
         try:
-            result = subprocess.run(
+            if os.name == "nt":
+                try:
+                    process.send_signal(signal.CTRL_BREAK_EVENT)
+                except (AttributeError, OSError, ValueError):
+                    process.terminate()
+            else:
+                os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            return
+        except OSError:
+            process.terminate()
+
+        try:
+            process.communicate(timeout=grace_seconds)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+
+        try:
+            if os.name == "nt":
+                process.kill()
+            else:
+                os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            process.kill()
+        try:
+            process.communicate(timeout=grace_seconds)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+    def _safe_subprocess(self, args, timeout=30, capture=True):
+        """Run in an isolated process group and enforce timeout/stop cancellation."""
+        require_execution_enabled()
+        if (
+            not isinstance(timeout, (int, float))
+            or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+            or timeout > 300
+        ):
+            raise ValueError("Subprocess timeout must be finite, positive and no greater than 300 seconds")
+
+        try:
+            process = subprocess.Popen(
                 args,
-                capture_output=capture,
-                timeout=timeout,
+                stdout=subprocess.PIPE if capture else None,
+                stderr=subprocess.PIPE if capture else None,
+                shell=False,
+                start_new_session=(os.name != "nt"),
+                creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0),
             )
-            return result
-        except (subprocess.TimeoutExpired, subprocess.SubprocessError, OSError) as e:
-            print(f"[!] Subprocess error: {e}")
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    require_execution_enabled()
+                except PermissionError:
+                    self._terminate_process_tree(process)
+                    raise
+
+                if time.monotonic() >= deadline:
+                    self._terminate_process_tree(process)
+                    raise subprocess.TimeoutExpired(args, timeout)
+
+                wait_for = max(0.01, min(0.2, deadline - time.monotonic()))
+                try:
+                    stdout, stderr = process.communicate(timeout=wait_for)
+                    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+                except subprocess.TimeoutExpired:
+                    continue
+        except PermissionError:
+            raise
+        except (subprocess.TimeoutExpired, subprocess.SubprocessError, OSError) as exc:
+            print(f"[!] Subprocess error: {exc}")
             return None
     
     def load_targets(self):
