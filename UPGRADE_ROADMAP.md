@@ -106,3 +106,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Timeout handling now terminates the full process group, escalates from graceful termination to forceful termination, and preserves the existing `None` failure contract.
 - Added deterministic regression tests for a kill marker created after process launch and for timeout-driven process-group termination.
 - Validation remains CI-gated; no scanner, exploit, malware, or network operation was run as part of this implementation.
+
+## Implementation update — 2026-12-14 (legacy engine cancellation parity)
+
+- Replaced the legacy `hunt_engine_v4.py` blocking `subprocess.run` wrapper with monitored `Popen` execution in a dedicated process group/session, matching the primary engine's cooperative kill-switch polling and timeout termination behavior.
+- Process groups are terminated and escalated on timeout or when the shared stop marker activates. Timeouts must now be finite, positive and no greater than 300 seconds; booleans, NaN, infinity, `None` and larger values fail before process creation.
+- Added regression coverage for in-flight kill-marker cancellation and invalid timeout rejection in the legacy engine. Windows process-tree containment still requires a Windows-specific qualification run; this does not claim OS-level network enforcement.
