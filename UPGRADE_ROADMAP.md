@@ -97,3 +97,12 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Moved the hunt-engine pre-launch kill-marker test and the direct TCP probe cancellation test inside the test class so normal test discovery executes them.
 - Validation: BugCrusher Safety CI passed on commit `ab22248c25f34f8565a0ea83a853ac29bd94141c` (run 49345627851).
 - These tests verify pre-launch blocking and cancellation checks between socket operations. They do not prove termination of an already-running subprocess; process-group cancellation remains an open release gate.
+
+
+## Implementation update — 2026-12-14 (active subprocess cancellation)
+
+- Replaced blocking `subprocess.run` calls with monitored `Popen` execution in a dedicated process group/session.
+- The global kill switch is rechecked while a child is running. When activated, the engine terminates the process group and raises `PermissionError` instead of allowing the hunt to continue.
+- Timeout handling now terminates the full process group, escalates from graceful termination to forceful termination, and preserves the existing `None` failure contract.
+- Added deterministic regression tests for a kill marker created after process launch and for timeout-driven process-group termination.
+- Validation remains CI-gated; no scanner, exploit, malware, or network operation was run as part of this implementation.
