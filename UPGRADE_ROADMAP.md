@@ -82,3 +82,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The stop is checked before DNS-scope, URL-scope, CIDR-scope, intrusive-test, browser-credential and physical-test authorization can succeed. Marker-state verification errors fail closed.
 - Added tests proving the stop blocks every central authorization gate and that marker creation halts execution.
 - Operational requirement: configure the same marker path in every worker/service process; this is a cooperative application-level stop, not an OS/network firewall or process supervisor. Existing tracked logs/databases remain an operator data-retention review item.
+
+
+## Implementation update — 2026-12-14 (kill-switch cancellation propagation)
+
+- Wired the global stop check into the shared subprocess launcher used by both primary hunt engines, preventing a new external command from launching after the stop is activated.
+- Added a stop check before each direct TCP port-probe operation in the standalone reconnaissance agent and guaranteed socket closure with `finally`.
+- Added regression tests proving subprocess launch is blocked and a multi-port scan stops before its next socket operation when the marker appears.
+- The stop remains cooperative: a subprocess or network operation already in progress is not forcibly terminated. Process-group cancellation and OS/network enforcement remain open production controls.
