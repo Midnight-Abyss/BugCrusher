@@ -90,3 +90,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added a stop check before each direct TCP port-probe operation in the standalone reconnaissance agent and guaranteed socket closure with `finally`.
 - Added regression tests proving subprocess launch is blocked and a multi-port scan stops before its next socket operation when the marker appears.
 - The stop remains cooperative: a subprocess or network operation already in progress is not forcibly terminated. Process-group cancellation and OS/network enforcement remain open production controls.
+
+
+## Implementation update — 2026-12-14 (stop-marker test discovery)
+
+- Moved the hunt-engine pre-launch kill-marker test and the direct TCP probe cancellation test inside the test class so normal test discovery executes them.
+- Validation: BugCrusher Safety CI passed on commit `ab22248c25f34f8565a0ea83a853ac29bd94141c` (run 49345627851).
+- These tests verify pre-launch blocking and cancellation checks between socket operations. They do not prove termination of an already-running subprocess; process-group cancellation remains an open release gate.
