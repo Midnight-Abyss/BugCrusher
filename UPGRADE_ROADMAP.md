@@ -73,3 +73,12 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Moved the trailing-root-dot regression tests into the discovered ScopeGuardTests class; they had previously been nested after the module's unittest entrypoint and were not part of normal discovery.
 - Added an IDNA dot-separator regression using a literal ideographic full stop (U+3002), confirming it canonicalizes to the same ASCII DNS boundary before authorization comparison.
 - No active scans were run. Validation: BugCrusher Safety CI passed on commit c42f0f8a.
+
+
+## Implementation update — 2026-12-14 (central operator stop control)
+
+- Reconnaissance found that the legacy `WormKillSwitch` class was not imported by the guarded execution entrypoints; its prompt-pattern scoring was not a reliable execution stop mechanism.
+- Added a central operator kill switch to `scope_guard.py`: process-level environment stop and a configurable marker-file stop.
+- The stop is checked before DNS-scope, URL-scope, CIDR-scope, intrusive-test, browser-credential and physical-test authorization can succeed. Marker-state verification errors fail closed.
+- Added tests proving the stop blocks every central authorization gate and that marker creation halts execution.
+- Operational requirement: configure the same marker path in every worker/service process; this is a cooperative application-level stop, not an OS/network firewall or process supervisor. Existing tracked logs/databases remain an operator data-retention review item.
