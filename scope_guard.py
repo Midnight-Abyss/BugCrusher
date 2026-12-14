@@ -43,6 +43,27 @@ def normalize_domain(value: str) -> str:
     return host
 
 
+def require_execution_enabled(environ=None) -> None:
+    """Raise before any guarded action when the operator kill switch is active.
+
+    Set BUGCRUSHER_KILL_SWITCH=true for immediate process-level shutdown, or
+    configure BUGCRUSHER_KILL_SWITCH_FILE in each worker/service environment
+    and create that marker file to stop all workers sharing the configured path.
+    """
+    env = os.environ if environ is None else environ
+    if env.get("BUGCRUSHER_KILL_SWITCH", "").strip().lower() in {"1", "true", "yes", "on", "enabled"}:
+        raise PermissionError("BugCrusher execution is halted by the operator kill switch.")
+    marker = env.get("BUGCRUSHER_KILL_SWITCH_FILE", "").strip()
+    if marker:
+        try:
+            if os.path.lexists(marker):
+                raise PermissionError("BugCrusher execution is halted by the operator kill-switch marker.")
+        except PermissionError:
+            raise
+        except OSError as exc:
+            raise PermissionError("BugCrusher kill-switch state could not be verified; execution is halted.") from exc
+
+
 def load_authorized_scope(environ=None) -> frozenset[str]:
     env = os.environ if environ is None else environ
     if env.get("BUGCRUSHER_SCOPE_ACK") != ACKNOWLEDGEMENT:
@@ -66,6 +87,7 @@ def is_authorized_target(target: str, allowed_domains: Iterable[str]) -> bool:
 
 
 def require_authorized_target(target: str, environ=None) -> str:
+    require_execution_enabled(environ)
     allowed = load_authorized_scope(environ)
     if not allowed:
         raise PermissionError(
@@ -81,6 +103,7 @@ def require_authorized_target(target: str, environ=None) -> str:
 
 def require_authorized_url(value: str, environ=None) -> str:
     """Validate an absolute HTTP(S) URL against the authorized DNS domain list."""
+    require_execution_enabled(environ)
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Target URL must be a non-empty absolute HTTP(S) URL.")
     try:
@@ -102,6 +125,7 @@ def require_authorized_url(value: str, environ=None) -> str:
 
 def require_authorized_network(target: str, environ=None) -> str:
     """Validate a single IP or CIDR against a separate narrow network allowlist."""
+    require_execution_enabled(environ)
     env = os.environ if environ is None else environ
     if env.get("BUGCRUSHER_CIDR_ACK") != NETWORK_ACKNOWLEDGEMENT:
         raise PermissionError(
@@ -141,6 +165,7 @@ def require_authorized_network(target: str, environ=None) -> str:
 
 
 def require_intrusive_tests(environ=None) -> None:
+    require_execution_enabled(environ)
     env = os.environ if environ is None else environ
     if (
         env.get("BUGCRUSHER_ENABLE_INTRUSIVE_TESTS") != "true"
@@ -152,6 +177,7 @@ def require_intrusive_tests(environ=None) -> None:
 
 
 def require_browser_credential_tests(environ=None) -> None:
+    require_execution_enabled(environ)
     env = os.environ if environ is None else environ
     if (
         env.get("BUGCRUSHER_ENABLE_BROWSER_CREDENTIAL_TESTS") != "true"
@@ -163,6 +189,7 @@ def require_browser_credential_tests(environ=None) -> None:
 
 
 def require_physical_tests(environ=None) -> None:
+    require_execution_enabled(environ)
     env = os.environ if environ is None else environ
     if (
         env.get("BUGCRUSHER_ENABLE_PHYSICAL_TESTS") != "true"
