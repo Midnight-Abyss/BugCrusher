@@ -275,6 +275,14 @@ class BugCrusher:
                     threading.Thread(target=drain, args=("stdout", process.stdout), daemon=True),
                     threading.Thread(target=drain, args=("stderr", process.stderr), daemon=True),
                 ]
+
+                def close_pipes():
+                    for pipe in (process.stdout, process.stderr):
+                        try:
+                            pipe.close()
+                        except OSError:
+                            pass
+
                 for reader in readers:
                     reader.start()
 
@@ -294,6 +302,7 @@ class BugCrusher:
                             process.kill()
                         for reader in readers:
                             reader.join(timeout=1)
+                    close_pipes()
 
                 while process.poll() is None:
                     try:
@@ -316,7 +325,9 @@ class BugCrusher:
                     for reader in readers:
                         reader.join(timeout=1)
                 if any(reader.is_alive() for reader in readers):
+                    close_pipes()
                     raise RuntimeError("Subprocess output streams did not close")
+                close_pipes()
                 if overflow.is_set():
                     raise ValueError("Subprocess output exceeded the 1 MiB per-stream limit")
                 result = subprocess.CompletedProcess(
