@@ -119,3 +119,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The v4 hunt engine now redirects child stdin to DEVNULL and explicitly closes inherited file descriptors when launching monitored subprocesses. This reduces accidental terminal interaction and prevents unrelated parent descriptors from leaking into scanner/tool processes.
 - Added a deterministic regression asserting stdin, close_fds and shell=False launch properties.
 - Process-group cancellation remains platform-dependent. Windows descendant-process containment is still not qualified by this change and remains an explicit release gate.
+
+
+## Implementation update — 2026-12-15 (bounded subprocess argument vectors)
+
+- The v4 hunt engine now rejects command strings, empty vectors/arguments, non-string values, NUL bytes, arguments longer than 4 KiB, and vectors larger than 128 entries before process creation.
+- The capture option must be an actual boolean. Existing shell=False, closed inherited descriptors, DEVNULL stdin, process-group monitoring, stop-marker enforcement and finite timeout checks remain in place.
+- Added a regression proving malformed or oversized argument vectors never reach Popen.
+- Boundary: this is input-shape hardening, not an executable allowlist or OS sandbox. Tool path resolution and Windows process-tree containment remain separate controls.
