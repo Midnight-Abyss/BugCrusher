@@ -275,6 +275,29 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
                 popen.assert_not_called()
 
 
+    def test_v4_hunt_subprocess_does_not_inherit_stdin_or_file_descriptors(self):
+        module = load_script("bugcrusher_v4_subprocess_fd_test", "hunt_engine_v4.py")
+        hunter = object.__new__(module.BugCrusher)
+
+        class CompletedProcess:
+            pid = 9999
+            returncode = 0
+
+            def communicate(self, timeout=None):
+                return (b"ok", b"")
+
+        fake = CompletedProcess()
+        with patch.object(module, "require_execution_enabled"):
+            with patch.object(module.subprocess, "Popen", return_value=fake) as popen:
+                result = hunter._safe_subprocess(["fake-tool"], timeout=1)
+
+        self.assertEqual(result.returncode, 0)
+        kwargs = popen.call_args.kwargs
+        self.assertIs(kwargs["stdin"], module.subprocess.DEVNULL)
+        self.assertIs(kwargs["close_fds"], True)
+        self.assertIs(kwargs["shell"], False)
+
+
 if __name__ == "__main__":
     unittest.main()
 
