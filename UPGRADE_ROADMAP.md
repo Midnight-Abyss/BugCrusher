@@ -237,3 +237,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - HackerOne reward ranges now require finite, non-negative numeric values with minimum no greater than maximum; booleans, strings, NaN, infinities, and inverted ranges are rejected.
 - Malformed payloads clear all accumulated scope rather than returning partial results. Added mocked regressions; no provider API calls were made.
 - The 2 MiB streamed body cap remains the outer response bound; these checks add schema-level cardinality and field validation.
+
+## Implementation update — 2026-12-15 (extreme provider reward values)
+
+- Reward amount validation now catches integer-to-float overflow from math.isfinite() and classifies extremely large integer values as malformed provider data.
+- Added regressions for zero, ordinary positive/negative values, booleans, infinities, NaN and an integer too large for float conversion.
+- This closes an exception-path gap in provider payload validation; no provider requests or credentials were used for the tests.
