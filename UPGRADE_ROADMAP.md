@@ -179,3 +179,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The first descendant-survival test used a one-second marker delay, shorter than the engine's bounded pipe-drain grace period, so the grandchild could finish before cleanup was invoked. Increased the test child lifetime to three seconds so the assertion measures containment rather than test scheduling.
 - Closed stdout/stderr pipe objects after reader shutdown to eliminate Windows ResourceWarnings and ensure handle cleanup on normal completion and cancellation.
 - Re-run native Windows CI on the new exact branch HEAD; earlier Job Object test results are not accepted as passing.
+
+
+## Implementation update — 2026-12-15 (race-free Windows Job Object assignment)
+
+- Both subprocess entrypoints now create Windows children with the Win32 `CREATE_SUSPENDED` flag, assign the process handle to the kill-on-close Job Object, and only then resume the initial thread.
+- The initial thread is located through a Toolhelp thread snapshot. The launcher fails closed if it cannot identify exactly one suspended initial thread or if its suspend count is unexpected; closing the assigned job terminates the still-suspended process.
+- Added a Windows regression that asserts the child has not executed at either assignment or pre-resume checkpoint, then verifies normal completion after resume.
+- This removes the prior post-`Popen` execution window for these launcher paths, subject to Windows Job Object assignment being supported by the host's nesting policy. Windows CI is required to validate native API behavior.
