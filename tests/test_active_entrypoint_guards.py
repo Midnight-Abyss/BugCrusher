@@ -387,3 +387,20 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_scada_modbus_requires_intrusive_ack_before_socket_creation(self):
+        module = load_script(
+            "bugcrusher_scada_modbus_guard_test",
+            "Skills/scada-strike/scripts/scada_strike.py",
+        )
+        scoped = {
+            "BUGCRUSHER_AUTHORIZED_CIDRS": "192.0.2.0/24",
+            "BUGCRUSHER_CIDR_ACK": "I_HAVE_WRITTEN_AUTHORIZATION_FOR_NETWORKS",
+        }
+        with patch.dict(os.environ, scoped, clear=True):
+            scanner = module.ModbusScanner("192.0.2.10")
+            with patch.object(module.socket, "socket") as socket_factory:
+                with self.assertRaises(PermissionError):
+                    scanner.read_holding_registers()
+                socket_factory.assert_not_called()
