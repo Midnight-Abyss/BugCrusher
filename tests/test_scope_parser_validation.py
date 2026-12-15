@@ -14,3 +14,13 @@ def test_invalid_program_handles_are_rejected_before_network_requests():
         assert scope_parser.parse_hackerone("../attacker", "token")["error"] == "Invalid program handle"
         assert scope_parser.parse_bugcrowd("name?admin=true")["error"] == "Invalid program handle"
         request.assert_not_called()
+
+def test_program_handle_validation_rejects_non_strings_and_path_delimiters():
+    invalid_handles = [None, 7, "", " ", "../target", "name?x=1", "name/child", "name%2fchild", "a" * 101]
+    for handle in invalid_handles:
+        assert scope_parser._valid_program_handle(handle) is False
+
+
+def test_program_handle_validation_accepts_platform_slug_characters():
+    for handle in ["shopify", "Acme_Research", "program-2026", "a"]:
+        assert scope_parser._valid_program_handle(handle) is True
