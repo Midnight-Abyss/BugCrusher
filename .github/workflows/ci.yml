@@ -41,3 +41,15 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_execution_hive_network_scope.py' -v
       - name: Run submission draft tests
         run: python -m unittest discover -s tests -p 'test_auto_submit.py' -v
+
+  windows-subprocess:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile subprocess entrypoints and Windows regression tests
+        run: python -m py_compile hunt_engine.py hunt_engine_v4.py tests/test_windows_subprocess_guards.py
+      - name: Qualify native Windows subprocess capture and timeout behavior
+        run: python -m unittest discover -s tests -p 'test_windows_subprocess_guards.py' -v
