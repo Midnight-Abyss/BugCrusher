@@ -126,6 +126,7 @@ class ModbusScanner:
     
     def read_holding_registers(self, unit_id=1, address=0, count=10):
         """Read Modbus holding registers to probe device"""
+        require_intrusive_tests()
         # Modbus Read Holding Registers (function code 0x03)
         transaction_id = 0x0001
         protocol_id = 0x0000
