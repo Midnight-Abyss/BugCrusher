@@ -141,7 +141,7 @@ class BugCrusher:
             # Real Popen pipes are drained concurrently so neither stream can
             # deadlock the child. Fake process objects used by unit tests retain
             # the legacy communicate path.
-            if capture and process.stdout is not None and process.stderr is not None:
+            if capture and getattr(process, "stdout", None) is not None and getattr(process, "stderr", None) is not None:
                 output = {"stdout": bytearray(), "stderr": bytearray()}
                 overflow = threading.Event()
 
