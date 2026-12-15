@@ -7,7 +7,7 @@
 - Active reconnaissance is guarded by explicit authorized-scope configuration.
 - The operator kill switch supports an environment flag and a marker file; marker verification now fails closed on filesystem errors.
 - Queueing/automation and execution features remain high-risk capabilities and require an explicit operator scope.
-- Current branch head: `486c4b2e1c4114608c6bc56b22a394a4251f9c09`.
+- Current branch head: `78ded505fb6ccfccd77b80cc69af2c80acc4f913`.
 
 ## Critical release blockers
 1. Runtime databases, session records and log artifacts are tracked in the public repository. Their contents have not been classified in this assessment. Review them for secrets, target data and personal information; remove sensitive material from the working tree and Git history where appropriate, and rotate any exposed credentials.
