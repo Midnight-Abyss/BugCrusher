@@ -220,6 +220,7 @@ class BugCrusher:
             raise ValueError("capture must be a boolean")
 
         max_output_bytes = 1024 * 1024
+        windows_job = _create_windows_job() if os.name == "nt" else None
         try:
             process = subprocess.Popen(
                 args,
@@ -231,6 +232,9 @@ class BugCrusher:
                 start_new_session=(os.name != "nt"),
                 creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0),
             )
+            if windows_job is not None:
+                _assign_windows_job(process, windows_job)
+                windows_job = None
             deadline = time.monotonic() + timeout
 
             # Real Popen pipes are drained concurrently so neither stream can
@@ -311,10 +315,12 @@ class BugCrusher:
                     raise RuntimeError("Subprocess output streams did not close")
                 if overflow.is_set():
                     raise ValueError("Subprocess output exceeded the 1 MiB per-stream limit")
-                return subprocess.CompletedProcess(
+                result = subprocess.CompletedProcess(
                     args, process.returncode,
                     bytes(output["stdout"]), bytes(output["stderr"])
                 )
+                _close_windows_job(process)
+                return result
 
             while True:
                 try:
@@ -327,12 +333,18 @@ class BugCrusher:
                     raise subprocess.TimeoutExpired(args, timeout)
                 try:
                     stdout, stderr = process.communicate(timeout=max(0.01, min(0.2, deadline - time.monotonic())))
-                    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+                    result = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
+                    _close_windows_job(process)
+                    return result
                 except subprocess.TimeoutExpired:
                     continue
         except PermissionError:
+            if windows_job is not None:
+                ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(windows_job)
             raise
         except (ValueError, RuntimeError, subprocess.TimeoutExpired, subprocess.SubprocessError, OSError) as exc:
+            if windows_job is not None:
+                ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(windows_job)
             print(f"[!] Subprocess error: {type(exc).__name__}")
             return None
 
