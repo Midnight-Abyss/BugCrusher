@@ -191,6 +191,37 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
         self.assertIsNone(result)
         self.assertTrue(fake.terminated)
 
+    def test_hunt_engine_rejects_unbounded_subprocess_arguments_before_launch(self):
+        module = load_script("bugcrusher_subprocess_argument_bounds_test", "hunt_engine.py")
+        hunter = object.__new__(module.BugCrusher)
+        with patch.dict(os.environ, {}, clear=True):
+            with patch.object(module.subprocess, "Popen") as popen:
+                with self.assertRaises(ValueError):
+                    hunter._safe_subprocess(["echo", "bad\x00argument"])
+                with self.assertRaises(ValueError):
+                    hunter._safe_subprocess(["echo"] * 129)
+                popen.assert_not_called()
+
+    def test_hunt_engine_bounds_captured_subprocess_output(self):
+        module = load_script("bugcrusher_subprocess_output_bounds_test", "hunt_engine.py")
+        hunter = object.__new__(module.BugCrusher)
+        command = [
+            sys.executable, "-c",
+            "import sys; sys.stdout.write('x' * (2 * 1024 * 1024)); sys.stderr.write('y' * (2 * 1024 * 1024))"
+        ]
+        with patch.dict(os.environ, {}, clear=True):
+            result = hunter._safe_subprocess(command, timeout=5, capture=True)
+        self.assertIsNone(result)
+
+    def test_hunt_engine_returns_bounded_captured_output(self):
+        module = load_script("bugcrusher_subprocess_output_success_test", "hunt_engine.py")
+        hunter = object.__new__(module.BugCrusher)
+        command = [sys.executable, "-c", "import sys; sys.stdout.write('ok'); sys.stderr.write('warn')"]
+        with patch.dict(os.environ, {}, clear=True):
+            result = hunter._safe_subprocess(command, timeout=5, capture=True)
+        self.assertEqual(result.stdout, b"ok")
+        self.assertEqual(result.stderr, b"warn")
+
     def test_recon_port_scan_stops_between_socket_operations(self):
         module = load_script("bugcrusher_stop_marker_recon_test", "recon_agent.py")
         with tempfile.TemporaryDirectory() as temp:
