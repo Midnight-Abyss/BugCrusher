@@ -10,7 +10,7 @@
 - HTTP redirect following is disabled in guarded probes; active entrypoint tests verify that missing authorization prevents subprocess/network execution.
 - SCADA Modbus register reads now require the intrusive-test acknowledgement immediately before socket creation; the regression test verifies that the socket factory is not reached without approval.
 - Windows subprocess regression tests cover capture and timeout behavior.
-- Exact-head CI run `49655954712` passed authorization, active-entrypoint, DNS-scope, submission-draft and Windows subprocess checks, including the new Modbus approval gate.
+- Exact-head CI run `49660464009` passed authorization, active-entrypoint, DNS-scope, submission-draft and Windows subprocess checks, including ambiguous URL authority rejection.
 - Assessed source revision: `30be68748caef5e868ea07e187695bc40303ea5c`.
 
 ## Remaining Tier 4 gates
