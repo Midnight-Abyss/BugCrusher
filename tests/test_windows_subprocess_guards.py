@@ -143,5 +143,34 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                 self.assertTrue(marker.exists())
 
 
+    def test_both_engines_fail_closed_when_host_rejects_job_assignment(self):
+        for index, relative_path in enumerate(("hunt_engine.py", "hunt_engine_v4.py")):
+            with self.subTest(engine=relative_path), tempfile.TemporaryDirectory() as directory:
+                marker = Path(directory) / "must_not_run.txt"
+                command = [
+                    sys.executable,
+                    "-c",
+                    f"from pathlib import Path; Path({str(marker)!r}).write_text('started')",
+                ]
+                module = load_engine(f"windows_job_reject_engine_{index}", relative_path)
+                hunter = object.__new__(module.BugCrusher)
+                real_kernel32 = module._windows_kernel32()
+
+                class RejectingKernel32:
+                    def AssignProcessToJobObject(self, _job, _process):
+                        return False
+
+                with patch.dict(os.environ, {}):
+                    with patch.object(
+                        module, "_windows_kernel32",
+                        side_effect=[real_kernel32, RejectingKernel32(), real_kernel32],
+                    ):
+                        result = hunter._safe_subprocess(command, timeout=5, capture=True)
+
+                self.assertIsNone(result)
+                time.sleep(0.1)
+                self.assertFalse(marker.exists(), "child executed despite Job Object assignment failure")
+
+
 if __name__ == "__main__":
     unittest.main()
