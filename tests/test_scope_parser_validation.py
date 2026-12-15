@@ -50,3 +50,50 @@ def test_provider_exception_messages_are_not_exposed():
             result = parser(*args)
         assert result["error"] == "Provider request failed (Timeout)"
         assert "sensitive-request-detail" not in result["error"]
+
+
+def test_malformed_provider_json_is_not_returned_as_empty_or_partial_scope():
+    malformed_responses = [
+        None,
+        [],
+        {"data": []},
+        {"data": {"attributes": {"structured_scopes": [None]}}},
+        {"data": {"attributes": {"structured_scopes": [{"asset_identifier": "example.com", "asset_type": 7}]}}},
+    ]
+    for payload in malformed_responses:
+        with patch.object(scope_parser.requests, "get") as request:
+            request.return_value.status_code = 200
+            request.return_value.json.return_value = payload
+            result = scope_parser.parse_hackerone("shopify", "token")
+        assert result["error"] == "Provider returned malformed JSON structure"
+        assert all(not assets for assets in result["asset_types"].values())
+        assert result["out_of_scope"] == []
+
+
+def test_malformed_bugcrowd_targets_are_not_reported_as_clean_scope():
+    malformed_responses = [
+        [],
+        {"targets": {}},
+        {"targets": [{"url": "example.com", "category": [], "in_scope": True}]},
+    ]
+    for payload in malformed_responses:
+        with patch.object(scope_parser.requests, "get") as request:
+            request.return_value.status_code = 200
+            request.return_value.json.return_value = payload
+            result = scope_parser.parse_bugcrowd("shopify")
+        assert result["error"] == "Provider returned malformed JSON structure"
+        assert all(not assets for assets in result["asset_types"].values())
+        assert result["out_of_scope"] == []
+
+
+def test_invalid_json_from_provider_is_normalized_without_partial_results():
+    for parser, args in [
+        (scope_parser.parse_hackerone, ("shopify", "token")),
+        (scope_parser.parse_bugcrowd, ("shopify",)),
+    ]:
+        with patch.object(scope_parser.requests, "get") as request:
+            request.return_value.status_code = 200
+            request.return_value.json.side_effect = ValueError("invalid JSON")
+            result = parser(*args)
+        assert result["error"] == "Provider returned malformed JSON structure"
+        assert result["asset_types"] == {name: [] for name in scope_parser._ASSET_TYPES}
