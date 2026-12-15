@@ -215,6 +215,8 @@ def parse_bugcrowd(handle: str) -> dict:
         result["out_of_scope"] = parsed_out_of_scope
         result["bounty_availability"] = bounty
         result["last_activity"] = activity
+    except _ProviderResponseError as exc:
+        result["error"] = str(exc)
     except (ValueError, TypeError, json.JSONDecodeError):
         return _malformed(result)
     except Exception as exc:
