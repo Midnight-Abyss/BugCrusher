@@ -8,9 +8,10 @@
 - Intrusive, browser-credential and physical-security workflows require distinct explicit approvals; an operator kill switch supports both an environment flag and a marker file, and verification errors fail closed.
 - The Nmap execution path resolves the approved hostname once, validates every answer against the CIDR allowlist, rejects mixed-scope and excessive answer sets, and passes literal IP addresses to Nmap to prevent silent hostname re-resolution by that scanner.
 - HTTP redirect following is disabled in guarded probes; active entrypoint tests verify that missing authorization prevents subprocess/network execution.
+- SCADA Modbus register reads now require the intrusive-test acknowledgement immediately before socket creation; the regression test verifies that the socket factory is not reached without approval.
 - Windows subprocess regression tests cover capture and timeout behavior.
-- Exact-head CI run `49644004498` passed authorization, active-entrypoint, DNS-scope, submission-draft and Windows subprocess checks.
-- Assessed source revision: `956528b6d26f47dfdf4405fedf1b4e777fde996a`.
+- Exact-head CI run `49655954712` passed authorization, active-entrypoint, DNS-scope, submission-draft and Windows subprocess checks, including the new Modbus approval gate.
+- Assessed source revision: `30be68748caef5e868ea07e187695bc40303ea5c`.
 
 ## Remaining Tier 4 gates
 1. Complete command-by-command review of every bundled skill and script; the current guard coverage is not proof that every active entrypoint is protected.
