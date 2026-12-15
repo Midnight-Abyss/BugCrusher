@@ -77,6 +77,7 @@ if os.name == "nt":
 
     _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
     _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
+    _CREATE_SUSPENDED = 0x00000004
 
     class _THREADENTRY32(ctypes.Structure):
         _fields_ = [
@@ -308,7 +309,7 @@ class BugCrusher:
                 start_new_session=(os.name != "nt"),
                 creationflags=(
                     getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-                    | getattr(subprocess, "CREATE_SUSPENDED", 0)
+                    | _CREATE_SUSPENDED
                     if os.name == "nt" else 0
                 ),
             )
