@@ -165,20 +165,36 @@ class BugCrusher:
                 for reader in readers:
                     reader.start()
 
+                def stop_and_join_readers():
+                    self._terminate_process_tree(process, pipes_drained=True)
+                    for reader in readers:
+                        reader.join(timeout=1)
+                    if any(reader.is_alive() for reader in readers):
+                        try:
+                            if os.name == "nt":
+                                process.kill()
+                            else:
+                                os.killpg(process.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        except OSError:
+                            process.kill()
+                        for reader in readers:
+                            reader.join(timeout=1)
+
                 while process.poll() is None:
                     try:
                         require_execution_enabled()
                     except PermissionError:
-                        self._terminate_process_tree(process, pipes_drained=True)
+                        stop_and_join_readers()
                         raise
                     if overflow.is_set():
-                        self._terminate_process_tree(process, pipes_drained=True)
+                        stop_and_join_readers()
                         raise ValueError("Subprocess output exceeded the 1 MiB per-stream limit")
                     if time.monotonic() >= deadline:
-                        self._terminate_process_tree(process, pipes_drained=True)
+                        stop_and_join_readers()
                         raise subprocess.TimeoutExpired(args, timeout)
                     time.sleep(0.02)
-
                 for reader in readers:
                     reader.join(timeout=1)
                 if any(reader.is_alive() for reader in readers):
