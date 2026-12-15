@@ -105,5 +105,41 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                 self.assertIsNone(result)
 
 
-if __name__ == "__main__":
+
+
+    def test_both_engines_assign_suspended_process_before_resuming(self):
+        for index, relative_path in enumerate(("hunt_engine.py", "hunt_engine_v4.py")):
+            with self.subTest(engine=relative_path), tempfile.TemporaryDirectory() as directory:
+                marker = Path(directory) / "started.txt"
+                command = [
+                    sys.executable,
+                    "-c",
+                    f"from pathlib import Path; Path({str(marker)!r}).write_text('started')",
+                ]
+                module = load_engine(f"windows_suspended_engine_{index}", relative_path)
+                hunter = object.__new__(module.BugCrusher)
+                original_assign = module._assign_windows_job
+                original_resume = module._resume_windows_initial_thread
+                calls = []
+
+                def assign_before_resume(process, job):
+                    self.assertFalse(marker.exists(), "child ran before Job Object assignment")
+                    original_assign(process, job)
+                    calls.append("assigned")
+
+                def resume_after_assignment(process):
+                    self.assertFalse(marker.exists(), "child ran before initial-thread resume")
+                    calls.append("resume")
+                    original_resume(process)
+
+                with patch.dict(os.environ, {}):
+                    with patch.object(module, "_assign_windows_job", side_effect=assign_before_resume):
+                        with patch.object(module, "_resume_windows_initial_thread", side_effect=resume_after_assignment):
+                            result = hunter._safe_subprocess(command, timeout=5, capture=True)
+
+                self.assertIsNotNone(result)
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(calls, ["assigned", "resume"])
+                self.assertTrue(marker.exists())
+\n\nif __name__ == "__main__":
     unittest.main()
