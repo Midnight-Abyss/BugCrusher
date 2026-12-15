@@ -125,7 +125,7 @@ if os.name == "nt":
     def _close_windows_job(process):
         job = getattr(process, "_bugcrusher_job_handle", None)
         if job:
-            ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(job)
+            _windows_kernel32().CloseHandle(job)
             process._bugcrusher_job_handle = None
 else:
     def _create_windows_job():
