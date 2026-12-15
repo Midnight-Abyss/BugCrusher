@@ -129,3 +129,45 @@ def test_provider_responses_are_requested_as_bounded_streams():
             parser(*args)
         assert request.call_args.kwargs["stream"] is True
         assert request.return_value.close.called
+
+
+def test_hackerone_rejects_oversized_scope_collections_and_invalid_reward_ranges():
+    payloads = [
+        {"data": {"attributes": {"structured_scopes": [
+            {"asset_identifier": "a", "asset_type": "URL", "eligible_for_submission": True},
+            {"asset_identifier": "b", "asset_type": "URL", "eligible_for_submission": True},
+        ]}}},
+        {"data": {"attributes": {"reward_ranges": [
+            {"severity": "high", "min_award": 500, "max_award": 100}
+        ]}}},
+        {"data": {"attributes": {"reward_ranges": [
+            {"severity": "high", "min_award": "500", "max_award": 1000}
+        ]}}},
+    ]
+    original_limit = scope_parser.MAX_PROVIDER_ASSETS
+    scope_parser.MAX_PROVIDER_ASSETS = 1
+    try:
+        for payload in payloads:
+            with patch.object(scope_parser.requests, "get") as request:
+                request.return_value.status_code = 200
+                request.return_value.iter_content.return_value = [json.dumps(payload).encode()]
+                result = scope_parser.parse_hackerone("shopify", "token")
+            assert result["error"] == "Provider returned malformed JSON structure"
+            assert result["out_of_scope"] == []
+            assert all(not assets for assets in result["asset_types"].values())
+    finally:
+        scope_parser.MAX_PROVIDER_ASSETS = original_limit
+
+
+def test_provider_asset_identifiers_have_a_field_size_ceiling():
+    payload = {"targets": [{
+        "url": "x" * (scope_parser.MAX_PROVIDER_FIELD_CHARS + 1),
+        "category": "web",
+        "in_scope": True,
+    }]}
+    with patch.object(scope_parser.requests, "get") as request:
+        request.return_value.status_code = 200
+        request.return_value.iter_content.return_value = [json.dumps(payload).encode()]
+        result = scope_parser.parse_bugcrowd("shopify")
+    assert result["error"] == "Provider returned malformed JSON structure"
+    assert all(not assets for assets in result["asset_types"].values())
