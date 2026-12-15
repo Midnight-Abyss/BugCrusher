@@ -51,12 +51,14 @@ def _bounded_provider_text(value, maximum: int) -> bool:
 
 
 def _valid_reward_amount(value) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value >= 0
-    )
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:
+        # math.isfinite() converts integers to float; enormous integers can
+        # overflow that conversion and must be treated as malformed provider data.
+        return False
 
 
 class _ProviderResponseError(Exception):
