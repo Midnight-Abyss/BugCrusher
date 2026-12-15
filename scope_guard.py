@@ -56,12 +56,17 @@ def require_execution_enabled(environ=None) -> None:
     marker = env.get("BUGCRUSHER_KILL_SWITCH_FILE", "").strip()
     if marker:
         try:
-            if os.path.lexists(marker):
-                raise PermissionError("BugCrusher execution is halted by the operator kill-switch marker.")
-        except PermissionError:
-            raise
+            os.lstat(marker)
+        except FileNotFoundError:
+            # Only a confirmed missing marker means execution may continue.
+            pass
         except OSError as exc:
-            raise PermissionError("BugCrusher kill-switch state could not be verified; execution is halted.") from exc
+            # Permission and filesystem errors must never disable the stop control.
+            raise PermissionError(
+                "BugCrusher kill-switch state could not be verified; execution is halted."
+            ) from exc
+        else:
+            raise PermissionError("BugCrusher execution is halted by the operator kill-switch marker.")
 
 
 def load_authorized_scope(environ=None) -> frozenset[str]:
