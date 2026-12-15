@@ -77,6 +77,65 @@ if os.name == "nt":
     _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
     _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
 
+    class _THREADENTRY32(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ThreadID", wintypes.DWORD),
+            ("th32OwnerProcessID", wintypes.DWORD),
+            ("tpBasePri", wintypes.LONG),
+            ("tpDeltaPri", wintypes.LONG),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    _TH32CS_SNAPTHREAD = 0x00000004
+    _THREAD_SUSPEND_RESUME = 0x0002
+    _RESUME_THREAD_FAILED = 0xFFFFFFFF
+
+    def _resume_windows_initial_thread(process):
+        """Resume the sole suspended initial thread after Job Object assignment."""
+        kernel32 = _windows_kernel32()
+        kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel32.Thread32First.argtypes = [wintypes.HANDLE, ctypes.POINTER(_THREADENTRY32)]
+        kernel32.Thread32First.restype = wintypes.BOOL
+        kernel32.Thread32Next.argtypes = [wintypes.HANDLE, ctypes.POINTER(_THREADENTRY32)]
+        kernel32.Thread32Next.restype = wintypes.BOOL
+        kernel32.OpenThread.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenThread.restype = wintypes.HANDLE
+        kernel32.ResumeThread.argtypes = [wintypes.HANDLE]
+        kernel32.ResumeThread.restype = wintypes.DWORD
+
+        snapshot = kernel32.CreateToolhelp32Snapshot(_TH32CS_SNAPTHREAD, 0)
+        invalid_handle = ctypes.c_void_p(-1).value
+        if not snapshot or int(snapshot) == invalid_handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        thread_id = None
+        try:
+            entry = _THREADENTRY32()
+            entry.dwSize = ctypes.sizeof(entry)
+            found = kernel32.Thread32First(snapshot, ctypes.byref(entry))
+            while found:
+                if entry.th32OwnerProcessID == process.pid:
+                    if thread_id is not None:
+                        raise RuntimeError("Suspended child unexpectedly has multiple threads")
+                    thread_id = entry.th32ThreadID
+                found = kernel32.Thread32Next(snapshot, ctypes.byref(entry))
+        finally:
+            kernel32.CloseHandle(snapshot)
+
+        if thread_id is None:
+            raise RuntimeError("Unable to locate suspended child initial thread")
+        thread = kernel32.OpenThread(_THREAD_SUSPEND_RESUME, False, thread_id)
+        if not thread:
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            previous_suspend_count = kernel32.ResumeThread(thread)
+            if previous_suspend_count != 1:
+                raise RuntimeError("Suspended child initial thread had an unexpected suspend count")
+        finally:
+            kernel32.CloseHandle(thread)
+
     def _windows_kernel32():
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateJobObjectW.argtypes = [wintypes.LPVOID, wintypes.LPCWSTR]
@@ -116,8 +175,8 @@ if os.name == "nt":
             try:
                 process.kill()
                 process.wait(timeout=2)
-            finally:
-                kernel32.CloseHandle(job)
+            except Exception:
+                pass
             raise ctypes.WinError(error)
         process._bugcrusher_job_handle = job
 
@@ -131,6 +190,9 @@ else:
         return None
 
     def _assign_windows_job(process, job):
+        return None
+
+    def _resume_windows_initial_thread(process):
         return None
 
     def _close_windows_job(process):
@@ -243,11 +305,23 @@ class BugCrusher:
                 shell=False,
                 close_fds=True,
                 start_new_session=(os.name != "nt"),
-                creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0),
+                creationflags=(
+                    getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                    | getattr(subprocess, "CREATE_SUSPENDED", 0)
+                    if os.name == "nt" else 0
+                ),
             )
             if windows_job is not None:
                 _assign_windows_job(process, windows_job)
                 windows_job = None
+                try:
+                    _resume_windows_initial_thread(process)
+                except Exception:
+                    # Closing the assigned kill-on-close job terminates the
+                    # still-suspended process rather than leaving an orphan.
+                    _close_windows_job(process)
+                    process.wait(timeout=2)
+                    raise
             deadline = time.monotonic() + timeout
             if capture and getattr(process, "stdout", None) is not None and getattr(process, "stderr", None) is not None:
                 output = {"stdout": bytearray(), "stderr": bytearray()}
