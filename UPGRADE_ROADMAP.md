@@ -213,3 +213,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - HackerOne and Bugcrowd non-success HTTP responses now produce explicit provider-status errors instead of returning an apparently successful empty scope.
 - Provider exceptions expose only the exception class, not raw exception text that may contain request or environment details.
 - Regression tests cover HTTP 403 and sanitized timeout failures for both adapters. These tests use mocks; no provider API requests are made in CI.
+
+ 
+## Implementation update — 2026-12-15 (malformed scope-provider payloads)
+
+- HackerOne and Bugcrowd adapters now validate JSON root objects, collection shapes, and required field types before publishing parsed scope.
+- Malformed JSON or schema-incompatible payloads return an explicit error and clear all partially accumulated scope, avoiding a misleading partial/empty success result.
+- Added mocked regressions for malformed roots, malformed asset collections, invalid field types, and JSON decoding failures. No live provider calls or credentials are used.
+- Schema validation is intentionally limited to the fields consumed by this parser; it does not establish provider authenticity, freshness, or completeness.
