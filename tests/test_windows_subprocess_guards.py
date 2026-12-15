@@ -183,21 +183,13 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                 ]
                 module = load_engine(f"windows_resume_reject_engine_{index}", relative_path)
                 hunter = object.__new__(module.BugCrusher)
-                assigned = []
-
-                def record_assignment(process, job):
-                    module._assign_windows_job_original(process, job)
-                    assigned.append(True)
-
-                original_assign = module._assign_windows_job
                 with patch.dict(os.environ, {}):
-                    with patch.object(module, "_assign_windows_job", side_effect=original_assign):
-                        with patch.object(
-                            module,
-                            "_resume_windows_initial_thread",
-                            side_effect=OSError("simulated ResumeThread failure"),
-                        ):
-                            result = hunter._safe_subprocess(command, timeout=5, capture=True)
+                    with patch.object(
+                        module,
+                        "_resume_windows_initial_thread",
+                        side_effect=OSError("simulated ResumeThread failure"),
+                    ):
+                        result = hunter._safe_subprocess(command, timeout=5, capture=True)
 
                 self.assertIsNone(result)
                 time.sleep(0.1)
