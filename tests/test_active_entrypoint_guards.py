@@ -222,6 +222,17 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
         self.assertEqual(result.stdout, b"ok")
         self.assertEqual(result.stderr, b"warn")
 
+    def test_hunt_engine_v4_bounds_captured_subprocess_output(self):
+        module = load_script("bugcrusher_v4_subprocess_output_bounds_test", "hunt_engine_v4.py")
+        hunter = object.__new__(module.BugCrusher)
+        command = [
+            sys.executable, "-c",
+            "import sys; sys.stdout.write('x' * (2 * 1024 * 1024)); sys.stderr.write('y' * (2 * 1024 * 1024))"
+        ]
+        with patch.dict(os.environ, {}, clear=True):
+            result = hunter._safe_subprocess(command, timeout=5, capture=True)
+        self.assertIsNone(result)
+
     def test_recon_port_scan_stops_between_socket_operations(self):
         module = load_script("bugcrusher_stop_marker_recon_test", "recon_agent.py")
         with tempfile.TemporaryDirectory() as temp:
