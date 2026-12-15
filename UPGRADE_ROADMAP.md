@@ -154,3 +154,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Applied the same 1 MiB-per-stream capture ceiling, concurrent draining, kill-switch/timeout handling and descendant-pipe cleanup to the separate hunt_engine_v4.py entrypoint.
 - Added a multi-megabyte stdout/stderr regression against the v4 implementation. Both active engine files now carry the same subprocess capture ceiling; Windows process-tree behavior still needs native Windows CI qualification.
+
+
+### Subprocess cancellation cleanup
+
+- Added explicit reader-thread shutdown on output overflow, timeout and kill-switch cancellation for both hunt-engine entrypoints. The process group is force-killed if inherited output pipes remain open after graceful termination, and reader threads receive a final bounded join.
