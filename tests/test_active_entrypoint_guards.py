@@ -297,13 +297,6 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
         self.assertIs(kwargs["close_fds"], True)
         self.assertIs(kwargs["shell"], False)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
-
-
     def test_v4_hunt_subprocess_does_not_inherit_stdin_or_file_descriptors(self):
         module = load_script("bugcrusher_v4_subprocess_fd_test", "hunt_engine_v4.py")
         hunter = object.__new__(module.BugCrusher)
@@ -325,3 +318,7 @@ if __name__ == "__main__":
         self.assertIs(kwargs["stdin"], module.subprocess.DEVNULL)
         self.assertIs(kwargs["close_fds"], True)
         self.assertIs(kwargs["shell"], False)
+
+
+if __name__ == "__main__":
+    unittest.main()
