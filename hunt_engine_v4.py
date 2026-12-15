@@ -291,15 +291,8 @@ class BugCrusher:
                 for reader in readers:
                     reader.join(timeout=1)
                 if any(reader.is_alive() for reader in readers):
-                    try:
-                        if os.name == "nt":
-                            process.kill()
-                        else:
-                            os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    except OSError:
-                        process.kill()
+                    # The leader may have exited while a descendant retains a pipe.
+                    self._terminate_process_tree(process, pipes_drained=True)
                     for reader in readers:
                         reader.join(timeout=1)
                 if any(reader.is_alive() for reader in readers):
