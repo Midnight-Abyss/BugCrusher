@@ -33,8 +33,10 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
     try:
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         resp = requests.get(f"{H1_API}/programs/{handle}", headers=headers, timeout=10)
-        if resp.status_code == 200:
-            data = resp.json().get("data", {})
+        if resp.status_code != 200:
+            result["error"] = f"Provider returned HTTP {resp.status_code}"
+            return result
+        data = resp.json().get("data", {})
             attrs = data.get("attributes", {})
             result["last_activity"] = attrs.get("last_activity_at")
             result["bounty_availability"] = attrs.get("offers_bounties", True)
@@ -61,8 +63,9 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
                 sev = tier.get("severity", "").lower()
                 result["rewards"][sev] = {"min": tier.get("min_award", 0), "max": tier.get("max_award", 0)}
     except Exception as e:
-        result["error"] = str(e)
+        result["error"] = f"Provider request failed ({type(e).__name__})"
     return result
+
 
 def parse_bugcrowd(handle: str) -> dict:
     """Parse Bugcrowd program scope via web scraping + API."""
@@ -80,8 +83,10 @@ def parse_bugcrowd(handle: str) -> dict:
         return result
     try:
         resp = requests.get(f"{BC_API}/api/v1/programs/{handle}", timeout=10)
-        if resp.status_code == 200:
-            data = resp.json()
+        if resp.status_code != 200:
+            result["error"] = f"Provider returned HTTP {resp.status_code}"
+            return result
+        data = resp.json()
             result["bounty_availability"] = data.get("bounty_available", True)
             result["last_activity"] = data.get("last_activity")
             for asset in data.get("targets", []):
@@ -100,8 +105,9 @@ def parse_bugcrowd(handle: str) -> dict:
                 else:
                     result["out_of_scope"].append(a)
     except Exception as e:
-        result["error"] = str(e)
+        result["error"] = f"Provider request failed ({type(e).__name__})"
     return result
+
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description="BugCrusher Scope Parser")
