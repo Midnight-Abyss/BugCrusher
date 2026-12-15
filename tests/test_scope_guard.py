@@ -117,6 +117,8 @@ class ScopeGuardTests(unittest.TestCase):
         )
         for url in (
             "https://example.com:8443/",
+            "https://example.com:/",
+            "https://@example.com/",
             "https://192.0.2.10/",
             "ftp://example.com/",
             "https://user:pass@example.com/",
