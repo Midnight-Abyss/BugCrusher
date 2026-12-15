@@ -148,3 +148,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Tightened output-reader cleanup for the case where the process leader exits but a descendant retains inherited stdout/stderr handles. If reader threads do not reach EOF, the engine now force-kills the process group before its final bounded join.
 - This avoids mistaking a reaped leader for a fully closed process tree. Windows descendant containment remains unqualified and needs a Windows runner.
+
+
+### v4 subprocess parity
+
+- Applied the same 1 MiB-per-stream capture ceiling, concurrent draining, kill-switch/timeout handling and descendant-pipe cleanup to the separate hunt_engine_v4.py entrypoint.
+- Added a multi-megabyte stdout/stderr regression against the v4 implementation. Both active engine files now carry the same subprocess capture ceiling; Windows process-tree behavior still needs native Windows CI qualification.
