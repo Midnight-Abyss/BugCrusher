@@ -187,3 +187,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The initial thread is located through a Toolhelp thread snapshot. The launcher fails closed if it cannot identify exactly one suspended initial thread or if its suspend count is unexpected; closing the assigned job terminates the still-suspended process.
 - Added a Windows regression that asserts the child has not executed at either assignment or pre-resume checkpoint, then verifies normal completion after resume.
 - This removes the prior post-`Popen` execution window for these launcher paths, subject to Windows Job Object assignment being supported by the host's nesting policy. Windows CI is required to validate native API behavior.
+
+
+## Implementation update — 2026-12-15 (Windows Job Object rejection regression)
+
+- Added a native Windows regression for the host refusing `AssignProcessToJobObject`, covering both active hunt-engine entrypoints.
+- The expected behavior is fail-closed: the suspended child is terminated and waited, the unassigned Job Object handle is closed by the caller, and the child marker must never be created.
+- This validates rejection handling on the GitHub Windows runner; it does not qualify every nested-job policy, enterprise endpoint-control configuration, or breakaway restriction. A host that rejects assignment must continue to produce no child execution.
