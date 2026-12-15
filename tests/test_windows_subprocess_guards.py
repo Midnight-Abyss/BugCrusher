@@ -141,5 +141,7 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0)
                 self.assertEqual(calls, ["assigned", "resume"])
                 self.assertTrue(marker.exists())
-\n\nif __name__ == "__main__":
+
+
+if __name__ == "__main__":
     unittest.main()
