@@ -4,17 +4,20 @@
 **Assessment scope:** public repository, default branch `master`.
 
 ## What is established
-- Active reconnaissance is guarded by explicit authorized-scope configuration.
-- The operator kill switch supports an environment flag and a marker file; marker verification now fails closed on filesystem errors.
-- Queueing/automation and execution features remain high-risk capabilities and require an explicit operator scope.
-- Assessed source revision: `a4f8bedf625e31c455de825147e974cabbf0c5d9`.
+- Active reconnaissance requires explicit authorized-domain acknowledgement; network scanning additionally requires a separate narrow CIDR allowlist and acknowledgement.
+- Intrusive, browser-credential and physical-security workflows require distinct explicit approvals; an operator kill switch supports both an environment flag and a marker file, and verification errors fail closed.
+- The Nmap execution path resolves the approved hostname once, validates every answer against the CIDR allowlist, rejects mixed-scope and excessive answer sets, and passes literal IP addresses to Nmap to prevent silent hostname re-resolution by that scanner.
+- HTTP redirect following is disabled in guarded probes; active entrypoint tests verify that missing authorization prevents subprocess/network execution.
+- Windows subprocess regression tests cover capture and timeout behavior.
+- Exact-head CI run `49644004498` passed authorization, active-entrypoint, DNS-scope, submission-draft and Windows subprocess checks.
+- Assessed source revision: `956528b6d26f47dfdf4405fedf1b4e777fde996a`.
 
-## Critical release blockers
-1. Runtime databases, session records and log artifacts are tracked in the public repository. Their contents have not been classified in this assessment. Review them for secrets, target data and personal information; remove sensitive material from the working tree and Git history where appropriate, and rotate any exposed credentials.
-2. Complete a command-by-command threat model for shell execution, plugins, imported intelligence and autonomous workflows. Treat all external content as untrusted.
+## Remaining Tier 4 gates
+1. Complete command-by-command review of every bundled skill and script; the current guard coverage is not proof that every active entrypoint is protected.
+2. Add socket-level egress enforcement and DNS pinning for URL-based tools that still connect by hostname; the Nmap literal-IP path does not protect other clients.
 3. Add isolated execution, hard per-target/per-run budgets, signed scope manifests and auditable approval for intrusive operations.
-4. Add cross-platform path/ACL validation, especially Windows no-follow and reparse-point behavior.
-5. Add secret redaction tests, dependency pinning/SBOM, reproducible builds, release signing, operational runbooks and independent security review.
+4. Review tracked runtime databases, reports, session records and logs for secrets, target data and personal information; remove sensitive material from history and rotate exposed credentials where appropriate.
+5. Add secret-redaction tests, dependency pinning/SBOM, reproducible builds, release signing, operational runbooks and independent security review.
 
-## Evidence and limitations
-The kill-switch regression tests and current CI pass at the recorded head. This does not establish that every execution path is covered by the guard or that tracked runtime artifacts are sanitized. Do not enable autonomous execution against targets without written authorization.
+## Release boundary
+CI validates authorization controls and safe failure paths; it does not scan external targets. Use only assets covered by written authorization. No active test should run against a target merely because it is syntactically in scope.
