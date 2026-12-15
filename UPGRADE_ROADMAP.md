@@ -194,3 +194,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added a native Windows regression for the host refusing `AssignProcessToJobObject`, covering both active hunt-engine entrypoints.
 - The expected behavior is fail-closed: the suspended child is terminated and waited, the unassigned Job Object handle is closed by the caller, and the child marker must never be created.
 - This validates rejection handling on the GitHub Windows runner; it does not qualify every nested-job policy, enterprise endpoint-control configuration, or breakaway restriction. A host that rejects assignment must continue to produce no child execution.
+
+
+## Implementation update — 2026-12-15 (Windows initial-thread resume failure)
+
+- Added a native Windows regression for both active hunt-engine entrypoints where the Job Object assignment succeeds but resuming the suspended primary thread fails.
+- The expected behavior is fail-closed: terminate the assigned job, return no successful subprocess result, and never allow the child marker to appear.
+- This tests an explicit startup-failure edge on the Windows runner. It does not qualify every nested Job Object policy or detached-process behavior on all supported Windows builds.
