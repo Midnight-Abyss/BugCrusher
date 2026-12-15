@@ -1,4 +1,5 @@
 from importlib.util import module_from_spec, spec_from_file_location
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -63,7 +64,7 @@ def test_malformed_provider_json_is_not_returned_as_empty_or_partial_scope():
     for payload in malformed_responses:
         with patch.object(scope_parser.requests, "get") as request:
             request.return_value.status_code = 200
-            request.return_value.json.return_value = payload
+            request.return_value.iter_content.return_value = [json.dumps(payload).encode("utf-8")]
             result = scope_parser.parse_hackerone("shopify", "token")
         assert result["error"] == "Provider returned malformed JSON structure"
         assert all(not assets for assets in result["asset_types"].values())
@@ -93,7 +94,37 @@ def test_invalid_json_from_provider_is_normalized_without_partial_results():
     ]:
         with patch.object(scope_parser.requests, "get") as request:
             request.return_value.status_code = 200
-            request.return_value.json.side_effect = ValueError("invalid JSON")
+            request.return_value.iter_content.return_value = [b"{invalid-json"]
             result = parser(*args)
         assert result["error"] == "Provider returned malformed JSON structure"
         assert result["asset_types"] == {name: [] for name in scope_parser._ASSET_TYPES}
+
+
+def test_provider_response_body_limit_is_enforced_while_streaming():
+    for parser, args in [
+        (scope_parser.parse_hackerone, ("shopify", "token")),
+        (scope_parser.parse_bugcrowd, ("shopify",)),
+    ]:
+        with patch.object(scope_parser.requests, "get") as request:
+            request.return_value.status_code = 200
+            request.return_value.iter_content.return_value = [
+                b"x" * (scope_parser.MAX_PROVIDER_RESPONSE_BYTES + 1)
+            ]
+            result = parser(*args)
+        assert result["error"] == "Provider response exceeds the 2 MiB limit"
+        request.return_value.close.assert_called_once()
+
+
+def test_provider_responses_are_requested_as_bounded_streams():
+    for parser, args in [
+        (scope_parser.parse_hackerone, ("shopify", "token")),
+        (scope_parser.parse_bugcrowd, ("shopify",)),
+    ]:
+        with patch.object(scope_parser.requests, "get") as request:
+            request.return_value.status_code = 200
+            request.return_value.iter_content.return_value = [
+                b'{"data":{"attributes":{}}}' if parser is scope_parser.parse_hackerone else b'{"targets":[]}'
+            ]
+            parser(*args)
+        assert request.call_args.kwargs["stream"] is True
+        assert request.return_value.close.called
