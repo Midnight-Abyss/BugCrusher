@@ -182,10 +182,18 @@ class BugCrusher:
                 for reader in readers:
                     reader.join(timeout=1)
                 if any(reader.is_alive() for reader in readers):
-                    # A descendant may have inherited a pipe after the leader
-                    # exited. Terminate the process group instead of waiting
-                    # indefinitely for EOF.
-                    self._terminate_process_tree(process, pipes_drained=True)
+                    # The process leader may have exited while a descendant
+                    # still holds an inherited pipe. Kill the whole group even
+                    # when process.wait() would immediately report leader exit.
+                    try:
+                        if os.name == "nt":
+                            process.kill()
+                        else:
+                            os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    except OSError:
+                        process.kill()
                     for reader in readers:
                         reader.join(timeout=1)
                 if any(reader.is_alive() for reader in readers):
