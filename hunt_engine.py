@@ -99,7 +99,13 @@ if os.name == "nt":
     def _assign_windows_job(process, job):
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         if not kernel32.AssignProcessToJobObject(job, wintypes.HANDLE(int(process._handle))):
-            raise ctypes.WinError(ctypes.get_last_error())
+            error = ctypes.get_last_error()
+            try:
+                process.kill()
+                process.wait(timeout=2)
+            finally:
+                kernel32.CloseHandle(job)
+            raise ctypes.WinError(error)
         process._bugcrusher_job_handle = job
 
     def _close_windows_job(process):
