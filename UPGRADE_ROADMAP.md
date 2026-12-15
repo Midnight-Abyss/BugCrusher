@@ -166,3 +166,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added a dedicated `windows-latest` CI job for both active hunt-engine subprocess wrappers.
 - Native Windows regression tests exercise real child processes for bounded stdout/stderr capture, normal bounded output, and timeout termination. Both engine entrypoints are covered.
 - This qualifies parent-process capture and timeout behavior on the Windows runner. It does not prove reliable termination of arbitrary detached descendants or Job Object containment; those remain explicit process-tree hardening work.
+
+## Implementation update — 2026-12-15 (Windows Job Object containment)
+
+- Both subprocess engine entrypoints now create a Windows Job Object configured with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, assign each child process to it, terminate the whole assigned job on timeout/cancellation/output overflow, and close the job on normal completion so surviving descendants are not orphaned.
+- Win32 API signatures are explicitly declared to preserve pointer-width handles on 64-bit Windows. Assignment failure terminates the launched child and fails closed.
+- Added native Windows regressions for descendant cleanup both when the parent exits normally and when the command times out, across both engine entrypoints.
+- **Containment boundary:** assignment occurs immediately after `Popen` returns; because standard `subprocess.Popen` does not expose a suspended primary-thread handle, this implementation cannot eliminate the very small pre-assignment child-spawn race. A descendant that escapes before assignment is not proven contained. Stronger race-free containment requires a suspended native process-creation path or a Windows launcher that assigns the process to a Job Object before resuming it. Nested-job restrictions imposed by the host may also cause assignment to fail; the engine fails closed in that case.
