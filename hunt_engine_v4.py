@@ -14,6 +14,7 @@ import os
 import time
 import hashlib
 import shutil
+import threading
 from datetime import datetime
 from pathlib import Path
 from scope_guard import require_authorized_target, require_authorized_url, require_intrusive_tests, require_execution_enabled
@@ -53,7 +54,7 @@ class BugCrusher:
         print(f"[{self.session_id[:8]}] Workspace: {WORKSPACE}")
     
     @staticmethod
-    def _terminate_process_tree(process, grace_seconds=2):
+    def _terminate_process_tree(process, grace_seconds=2, pipes_drained=False):
         """Terminate the complete child process group, escalating when needed."""
         try:
             if os.name == "nt":
@@ -69,7 +70,10 @@ class BugCrusher:
             process.terminate()
 
         try:
-            process.communicate(timeout=grace_seconds)
+            if pipes_drained:
+                process.wait(timeout=grace_seconds)
+            else:
+                process.communicate(timeout=grace_seconds)
             return
         except subprocess.TimeoutExpired:
             pass
@@ -84,12 +88,15 @@ class BugCrusher:
         except OSError:
             process.kill()
         try:
-            process.communicate(timeout=grace_seconds)
+            if pipes_drained:
+                process.wait(timeout=grace_seconds)
+            else:
+                process.communicate(timeout=grace_seconds)
         except subprocess.TimeoutExpired:
             process.kill()
 
     def _safe_subprocess(self, args, timeout=30, capture=True):
-        """Run in an isolated process group and enforce timeout/stop cancellation."""
+        """Run in an isolated process group with bounded capture and cancellation."""
         require_execution_enabled()
         if (
             not isinstance(timeout, (int, float))
@@ -99,7 +106,6 @@ class BugCrusher:
             or timeout > 300
         ):
             raise ValueError("Subprocess timeout must be finite, positive and no greater than 300 seconds")
-
         if (
             not isinstance(args, (list, tuple))
             or not args
@@ -116,6 +122,7 @@ class BugCrusher:
         if not isinstance(capture, bool):
             raise ValueError("capture must be a boolean")
 
+        max_output_bytes = 1024 * 1024
         try:
             process = subprocess.Popen(
                 args,
@@ -128,29 +135,85 @@ class BugCrusher:
                 creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0),
             )
             deadline = time.monotonic() + timeout
+            if capture and getattr(process, "stdout", None) is not None and getattr(process, "stderr", None) is not None:
+                output = {"stdout": bytearray(), "stderr": bytearray()}
+                overflow = threading.Event()
+
+                def drain(name, pipe):
+                    while True:
+                        chunk = pipe.read(65536)
+                        if not chunk:
+                            return
+                        remaining = max_output_bytes - len(output[name])
+                        if len(chunk) > remaining:
+                            overflow.set()
+                            if remaining > 0:
+                                output[name].extend(chunk[:remaining])
+                        else:
+                            output[name].extend(chunk)
+
+                readers = [
+                    threading.Thread(target=drain, args=("stdout", process.stdout), daemon=True),
+                    threading.Thread(target=drain, args=("stderr", process.stderr), daemon=True),
+                ]
+                for reader in readers:
+                    reader.start()
+                while process.poll() is None:
+                    try:
+                        require_execution_enabled()
+                    except PermissionError:
+                        self._terminate_process_tree(process, pipes_drained=True)
+                        raise
+                    if overflow.is_set():
+                        self._terminate_process_tree(process, pipes_drained=True)
+                        raise ValueError("Subprocess output exceeded the 1 MiB per-stream limit")
+                    if time.monotonic() >= deadline:
+                        self._terminate_process_tree(process, pipes_drained=True)
+                        raise subprocess.TimeoutExpired(args, timeout)
+                    time.sleep(0.02)
+                for reader in readers:
+                    reader.join(timeout=1)
+                if any(reader.is_alive() for reader in readers):
+                    try:
+                        if os.name == "nt":
+                            process.kill()
+                        else:
+                            os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    except OSError:
+                        process.kill()
+                    for reader in readers:
+                        reader.join(timeout=1)
+                if any(reader.is_alive() for reader in readers):
+                    raise RuntimeError("Subprocess output streams did not close")
+                if overflow.is_set():
+                    raise ValueError("Subprocess output exceeded the 1 MiB per-stream limit")
+                return subprocess.CompletedProcess(
+                    args, process.returncode,
+                    bytes(output["stdout"]), bytes(output["stderr"])
+                )
+
             while True:
                 try:
                     require_execution_enabled()
                 except PermissionError:
                     self._terminate_process_tree(process)
                     raise
-
                 if time.monotonic() >= deadline:
                     self._terminate_process_tree(process)
                     raise subprocess.TimeoutExpired(args, timeout)
-
-                wait_for = max(0.01, min(0.2, deadline - time.monotonic()))
                 try:
-                    stdout, stderr = process.communicate(timeout=wait_for)
+                    stdout, stderr = process.communicate(timeout=max(0.01, min(0.2, deadline - time.monotonic())))
                     return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
                 except subprocess.TimeoutExpired:
                     continue
         except PermissionError:
             raise
-        except (subprocess.TimeoutExpired, subprocess.SubprocessError, OSError) as exc:
-            print(f"[!] Subprocess error: {exc}")
+        except (ValueError, RuntimeError, subprocess.TimeoutExpired, subprocess.SubprocessError, OSError) as exc:
+            print(f"[!] Subprocess error: {type(exc).__name__}")
             return None
-    
+
     def load_targets(self):
         if not os.path.exists(TARGETS_FILE):
             print(f"[!] No targets.md found")
