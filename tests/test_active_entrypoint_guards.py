@@ -327,7 +327,7 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
             "echo unsafe",
             [],
             ["echo", ""],
-            ["echo", "bad\\x00argument"],
+            ["echo", "bad\x00argument"],
             ["echo", "x" * 4097],
             ["echo"] * 129,
             ["echo", 7],
