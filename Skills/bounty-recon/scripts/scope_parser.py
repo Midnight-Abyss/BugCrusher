@@ -4,7 +4,7 @@ BugCrusher — Program Scope Parser
 Parses HackerOne + Bugcrowd program scopes from API/graphQL.
 """
 
-import requests, json, sys, os, argparse
+import requests, json, sys, os, argparse, re
 from datetime import datetime
 
 H1_API = "https://api.hackerone.com/v1"
