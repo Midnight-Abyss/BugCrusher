@@ -201,3 +201,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added a native Windows regression for both active hunt-engine entrypoints where the Job Object assignment succeeds but resuming the suspended primary thread fails.
 - The expected behavior is fail-closed: terminate the assigned job, return no successful subprocess result, and never allow the child marker to appear.
 - This tests an explicit startup-failure edge on the Windows runner. It does not qualify every nested Job Object policy or detached-process behavior on all supported Windows builds.
+
+## Implementation update — 2026-12-15 (scope parser validation)
+
+- Fixed the missing regular-expression import used by the HackerOne/Bugcrowd program-handle validator. Without it, validation raised NameError before the parser could return its intended invalid-handle result.
+- Expanded regression coverage for non-string handles, path/query delimiters, percent-encoded separators, overlong handles, and accepted platform slug characters.
+- Invalid handles are rejected before either platform HTTP client is called.
