@@ -116,6 +116,9 @@ class ScopeGuardTests(unittest.TestCase):
             "https://user:pass@example.com/",
             "https://example.com/#fragment",
             "https://example.com.attacker.test/",
+            "https://example.com/\tadmin",
+            "https://example.com/\nadmin",
+            "https://example.com\\@attacker.test/",
         ):
             with self.subTest(url=url):
                 with self.assertRaises((ValueError, PermissionError)):
