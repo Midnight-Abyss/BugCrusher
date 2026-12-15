@@ -172,5 +172,37 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                 self.assertFalse(marker.exists(), "child executed despite Job Object assignment failure")
 
 
+    def test_both_engines_fail_closed_when_initial_thread_resume_fails(self):
+        for index, relative_path in enumerate(("hunt_engine.py", "hunt_engine_v4.py")):
+            with self.subTest(engine=relative_path), tempfile.TemporaryDirectory() as directory:
+                marker = Path(directory) / "must_not_run.txt"
+                command = [
+                    sys.executable,
+                    "-c",
+                    f"from pathlib import Path; Path({str(marker)!r}).write_text('started')",
+                ]
+                module = load_engine(f"windows_resume_reject_engine_{index}", relative_path)
+                hunter = object.__new__(module.BugCrusher)
+                assigned = []
+
+                def record_assignment(process, job):
+                    module._assign_windows_job_original(process, job)
+                    assigned.append(True)
+
+                original_assign = module._assign_windows_job
+                with patch.dict(os.environ, {}):
+                    with patch.object(module, "_assign_windows_job", side_effect=original_assign):
+                        with patch.object(
+                            module,
+                            "_resume_windows_initial_thread",
+                            side_effect=OSError("simulated ResumeThread failure"),
+                        ):
+                            result = hunter._safe_subprocess(command, timeout=5, capture=True)
+
+                self.assertIsNone(result)
+                time.sleep(0.1)
+                self.assertFalse(marker.exists(), "child executed after initial-thread resume failure")
+
+
 if __name__ == "__main__":
     unittest.main()
