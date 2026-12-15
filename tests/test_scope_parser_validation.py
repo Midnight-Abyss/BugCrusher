@@ -171,3 +171,12 @@ def test_provider_asset_identifiers_have_a_field_size_ceiling():
         result = scope_parser.parse_bugcrowd("shopify")
     assert result["error"] == "Provider returned malformed JSON structure"
     assert all(not assets for assets in result["asset_types"].values())
+
+def test_reward_amount_validation_rejects_extreme_integer_overflow():
+    assert scope_parser._valid_reward_amount(0)
+    assert scope_parser._valid_reward_amount(1000)
+    assert not scope_parser._valid_reward_amount(-1)
+    assert not scope_parser._valid_reward_amount(True)
+    assert not scope_parser._valid_reward_amount(float("inf"))
+    assert not scope_parser._valid_reward_amount(float("nan"))
+    assert not scope_parser._valid_reward_amount(10 ** 10000)
