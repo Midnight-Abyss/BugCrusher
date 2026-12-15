@@ -153,6 +153,8 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
         result["rewards"] = parsed_rewards
         result["last_activity"] = activity
         result["bounty_availability"] = bounty
+    except _ProviderResponseError as exc:
+        result["error"] = str(exc)
     except (ValueError, TypeError, json.JSONDecodeError):
         return _malformed(result)
     except Exception as exc:
