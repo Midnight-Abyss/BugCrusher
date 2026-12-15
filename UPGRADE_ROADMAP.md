@@ -221,3 +221,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Malformed JSON or schema-incompatible payloads return an explicit error and clear all partially accumulated scope, avoiding a misleading partial/empty success result.
 - Added mocked regressions for malformed roots, malformed asset collections, invalid field types, and JSON decoding failures. No live provider calls or credentials are used.
 - Schema validation is intentionally limited to the fields consumed by this parser; it does not establish provider authenticity, freshness, or completeness.
+
+
+## Implementation update — 2026-12-15 (bounded provider response streaming)
+
+- HackerOne and Bugcrowd scope requests now use streamed HTTP responses and enforce a 2 MiB ceiling over the decoded response body before JSON parsing.
+- The adapters close response streams on both successful parsing and non-success HTTP status paths; oversized or invalid streams return explicit provider errors and cannot publish partial scope.
+- Added mocked tests for a single oversized chunk, streamed request mode, response closure, malformed JSON and schema errors. No live provider requests or API credentials are used.
+- The cap bounds retained response content but an HTTP library may allocate an individual yielded chunk before application code can inspect its size; the parser rejects it before retaining/concatenating it.
