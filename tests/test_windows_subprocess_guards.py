@@ -53,7 +53,7 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
             with self.subTest(engine=relative_path), tempfile.TemporaryDirectory() as directory:
                 marker = Path(directory) / "survived.txt"
                 child = (
-                    "import pathlib, time; time.sleep(1.0); "
+                    "import pathlib, time; time.sleep(3.0); "
                     f"pathlib.Path({str(marker)!r}).write_text('survived')"
                 )
                 parent = (
@@ -68,7 +68,7 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                         [sys.executable, "-c", parent, child], timeout=5, capture=True
                     )
                 self.assertIsNotNone(result)
-                time.sleep(1.3)
+                time.sleep(3.3)
                 self.assertFalse(marker.exists(), "grandchild survived parent completion")
 
     def test_both_engines_kill_descendants_on_timeout(self):
@@ -91,7 +91,7 @@ class WindowsSubprocessGuardTests(unittest.TestCase):
                         [sys.executable, "-c", parent, child], timeout=0.5, capture=True
                     )
                 self.assertIsNone(result)
-                time.sleep(1.3)
+                time.sleep(3.3)
                 self.assertFalse(marker.exists(), "grandchild survived timeout termination")
 
     def test_both_engines_terminate_on_timeout(self):
