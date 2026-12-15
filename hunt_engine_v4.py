@@ -136,12 +136,22 @@ class BugCrusher:
     @staticmethod
     def _terminate_process_tree(process, grace_seconds=2, pipes_drained=False):
         """Terminate the complete child process group, escalating when needed."""
+        if os.name == "nt" and getattr(process, "_bugcrusher_job_handle", None):
+            job = process._bugcrusher_job_handle
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            if not kernel32.TerminateJobObject(job, 1):
+                raise ctypes.WinError(ctypes.get_last_error())
+            try:
+                process.wait(timeout=grace_seconds)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=grace_seconds)
+            finally:
+                _close_windows_job(process)
+            return
         try:
             if os.name == "nt":
-                try:
-                    process.send_signal(signal.CTRL_BREAK_EVENT)
-                except (AttributeError, OSError, ValueError):
-                    process.terminate()
+                process.terminate()
             else:
                 os.killpg(process.pid, signal.SIGTERM)
         except ProcessLookupError:
