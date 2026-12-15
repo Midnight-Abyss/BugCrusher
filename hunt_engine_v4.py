@@ -100,6 +100,22 @@ class BugCrusher:
         ):
             raise ValueError("Subprocess timeout must be finite, positive and no greater than 300 seconds")
 
+        if (
+            not isinstance(args, (list, tuple))
+            or not args
+            or len(args) > 128
+            or any(
+                not isinstance(argument, str)
+                or not argument
+                or "\\x00" in argument
+                or len(argument) > 4096
+                for argument in args
+            )
+        ):
+            raise ValueError("Subprocess arguments must be a bounded sequence of non-empty strings")
+        if not isinstance(capture, bool):
+            raise ValueError("capture must be a boolean")
+
         try:
             process = subprocess.Popen(
                 args,
