@@ -229,3 +229,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The adapters close response streams on both successful parsing and non-success HTTP status paths; oversized or invalid streams return explicit provider errors and cannot publish partial scope.
 - Added mocked tests for a single oversized chunk, streamed request mode, response closure, malformed JSON and schema errors. No live provider requests or API credentials are used.
 - The cap bounds retained response content but an HTTP library may allocate an individual yielded chunk before application code can inspect its size; the parser rejects it before retaining/concatenating it.
+
+
+## Implementation update — 2026-12-15 (provider scope schema bounds)
+
+- Added a maximum of 10,000 provider asset/reward records per response and bounded consumed asset identifiers, categories, and reward severity strings.
+- HackerOne reward ranges now require finite, non-negative numeric values with minimum no greater than maximum; booleans, strings, NaN, infinities, and inverted ranges are rejected.
+- Malformed payloads clear all accumulated scope rather than returning partial results. Added mocked regressions; no provider API calls were made.
+- The 2 MiB streamed body cap remains the outer response bound; these checks add schema-level cardinality and field validation.
