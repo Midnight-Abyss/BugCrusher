@@ -36,6 +36,7 @@ def test_provider_http_errors_are_not_reported_as_empty_scope():
             result = parser(*args)
         assert result["error"] == "Provider returned HTTP 403"
         assert all(not assets for assets in result["asset_types"].values())
+        request.return_value.close.assert_called_once()
 
 
 def test_provider_exception_messages_are_not_exposed():
