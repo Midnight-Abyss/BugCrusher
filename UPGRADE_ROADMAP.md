@@ -142,3 +142,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Captured stdout and stderr are drained concurrently and capped at 1 MiB per stream. Exceeding either cap terminates the process group and returns no partial result. This prevents unbounded in-memory output accumulation and avoids pipe deadlocks.
 - Added regression tests for invalid argument vectors, multi-megabyte stdout/stderr output and normal bounded output. Existing stop-marker and timeout test doubles remain supported.
 - This change covers hunt_engine.py; the separate hunt_engine_v4.py entrypoint still requires parity review and the Windows process-tree path still requires Windows CI qualification.
+
+
+### Subprocess descendant-pipe cleanup correction
+
+- Tightened output-reader cleanup for the case where the process leader exits but a descendant retains inherited stdout/stderr handles. If reader threads do not reach EOF, the engine now force-kills the process group before its final bounded join.
+- This avoids mistaking a reaped leader for a fully closed process tree. Windows descendant containment remains unqualified and needs a Windows runner.
