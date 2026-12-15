@@ -320,5 +320,28 @@ class ActiveEntryPointGuardTests(unittest.TestCase):
         self.assertIs(kwargs["shell"], False)
 
 
+    def test_v4_hunt_subprocess_rejects_unbounded_or_malformed_argv(self):
+        module = load_script("bugcrusher_v4_argv_bounds_test", "hunt_engine_v4.py")
+        hunter = object.__new__(module.BugCrusher)
+        invalid_vectors = (
+            "echo unsafe",
+            [],
+            ["echo", ""],
+            ["echo", "bad\\x00argument"],
+            ["echo", "x" * 4097],
+            ["echo"] * 129,
+            ["echo", 7],
+        )
+        with patch.object(module, "require_execution_enabled"):
+            with patch.object(module.subprocess, "Popen") as popen:
+                for argv in invalid_vectors:
+                    with self.subTest(argv=repr(argv)[:80]):
+                        with self.assertRaises(ValueError):
+                            hunter._safe_subprocess(argv, timeout=1)
+                with self.assertRaises(ValueError):
+                    hunter._safe_subprocess(["echo", "ok"], timeout=1, capture=1)
+                popen.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
