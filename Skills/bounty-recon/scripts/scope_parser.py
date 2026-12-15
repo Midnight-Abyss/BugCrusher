@@ -175,6 +175,7 @@ def parse_bugcrowd(handle: str) -> dict:
         )
         if resp.status_code != 200:
             result["error"] = f"Provider returned HTTP {resp.status_code}"
+            resp.close()
             return result
         try:
             payload = _read_provider_json(resp)
