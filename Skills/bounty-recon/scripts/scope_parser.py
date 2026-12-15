@@ -14,6 +14,8 @@ import requests
 
 H1_API = "https://api.hackerone.com/v1"
 BC_API = "https://bugcrowd.com"
+MAX_PROVIDER_RESPONSE_BYTES = 2 * 1024 * 1024
+PROVIDER_RESPONSE_CHUNK_BYTES = 64 * 1024
 _ASSET_TYPES = ("api", "web", "mobile", "code", "infrastructure")
 
 
@@ -40,6 +42,32 @@ def _is_object_list(value) -> bool:
     return isinstance(value, list) and all(isinstance(item, dict) for item in value)
 
 
+class _ProviderResponseError(Exception):
+    pass
+
+
+def _read_provider_json(response):
+    """Read provider JSON incrementally with a strict decompressed-body ceiling."""
+    chunks = []
+    total_bytes = 0
+    try:
+        iterator = response.iter_content(chunk_size=PROVIDER_RESPONSE_CHUNK_BYTES)
+        for chunk in iterator:
+            if not chunk:
+                continue
+            if not isinstance(chunk, (bytes, bytearray)):
+                raise _ProviderResponseError("Provider returned an invalid response stream")
+            total_bytes += len(chunk)
+            if total_bytes > MAX_PROVIDER_RESPONSE_BYTES:
+                raise _ProviderResponseError("Provider response exceeds the 2 MiB limit")
+            chunks.append(bytes(chunk))
+        return json.loads(b"".join(chunks).decode("utf-8"))
+    except _ProviderResponseError:
+        raise
+    except (AttributeError, TypeError) as exc:
+        raise _ProviderResponseError("Provider returned an invalid response stream") from exc
+
+
 def _malformed(result: dict) -> dict:
     """Return a clean failure result; never expose partially parsed scope as complete."""
     result["asset_types"] = {name: [] for name in _ASSET_TYPES}
@@ -59,11 +87,19 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
         return result
     try:
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        resp = requests.get(f"{H1_API}/programs/{handle}", headers=headers, timeout=10)
+        resp = requests.get(
+            f"{H1_API}/programs/{handle}",
+            headers=headers,
+            timeout=10,
+            stream=True,
+        )
         if resp.status_code != 200:
             result["error"] = f"Provider returned HTTP {resp.status_code}"
             return result
-        payload = resp.json()
+        try:
+            payload = _read_provider_json(resp)
+        finally:
+            resp.close()
         if not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
             return _malformed(result)
         attrs = payload["data"].get("attributes", {})
@@ -131,11 +167,16 @@ def parse_bugcrowd(handle: str) -> dict:
         result["error"] = "Invalid program handle"
         return result
     try:
-        resp = requests.get(f"{BC_API}/api/v1/programs/{handle}", timeout=10)
+        resp = requests.get(
+            f"{BC_API}/api/v1/programs/{handle}", timeout=10, stream=True
+        )
         if resp.status_code != 200:
             result["error"] = f"Provider returned HTTP {resp.status_code}"
             return result
-        payload = resp.json()
+        try:
+            payload = _read_provider_json(resp)
+        finally:
+            resp.close()
         if not isinstance(payload, dict):
             return _malformed(result)
         targets = payload.get("targets", [])
