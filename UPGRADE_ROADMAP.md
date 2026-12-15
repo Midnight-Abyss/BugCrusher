@@ -127,3 +127,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The capture option must be an actual boolean. Existing shell=False, closed inherited descriptors, DEVNULL stdin, process-group monitoring, stop-marker enforcement and finite timeout checks remain in place.
 - Added a regression proving malformed or oversized argument vectors never reach Popen.
 - Boundary: this is input-shape hardening, not an executable allowlist or OS sandbox. Tool path resolution and Windows process-tree containment remain separate controls.
+
+
+## Implementation correction — 2026-12-15 (actual NUL-byte rejection)
+
+- Corrected the v4 argv validator to reject an actual NUL byte rather than the two-character escape spelling.
+- Updated the regression vector to contain a real NUL character in the Python string at test runtime. This closes a mismatch between the intended argument validation and the literal previously checked.
+- This does not add executable allowlisting or bound captured subprocess output; both remain separate controls.
