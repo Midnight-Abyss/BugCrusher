@@ -243,3 +243,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Reward amount validation now catches integer-to-float overflow from math.isfinite() and classifies extremely large integer values as malformed provider data.
 - Added regressions for zero, ordinary positive/negative values, booleans, infinities, NaN and an integer too large for float conversion.
 - This closes an exception-path gap in provider payload validation; no provider requests or credentials were used for the tests.
+
+
+## Implementation update — 2026-12-15 (URL parser differential hardening)
+
+- The active-scope URL guard now rejects ASCII control characters, whitespace and backslashes before calling `urllib.parse.urlsplit`.
+- Python's URL parser strips selected control characters and its backslash handling differs from browser URL parsers. Rejecting ambiguous raw inputs avoids authorizing a parsed representation that a downstream browser/client may interpret differently.
+- Added negative tests for tab/newline path characters and a backslash authority/userinfo ambiguity.
+- This is input canonicalization hardening; it does not replace validation at each downstream HTTP client or enforce DNS/IP resolution policy.
