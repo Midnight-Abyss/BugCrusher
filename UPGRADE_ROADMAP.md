@@ -134,3 +134,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Corrected the v4 argv validator to reject an actual NUL byte rather than the two-character escape spelling.
 - Updated the regression vector to contain a real NUL character in the Python string at test runtime. This closes a mismatch between the intended argument validation and the literal previously checked.
 - This does not add executable allowlisting or bound captured subprocess output; both remain separate controls.
+
+
+## Implementation update — 2026-12-15 (bounded hunt-engine subprocess capture)
+
+- Hardened the active hunt engine subprocess boundary: argument vectors are bounded and reject NUL/empty/oversized values; stdin is detached; file descriptors are closed; shell execution remains disabled.
+- Captured stdout and stderr are drained concurrently and capped at 1 MiB per stream. Exceeding either cap terminates the process group and returns no partial result. This prevents unbounded in-memory output accumulation and avoids pipe deadlocks.
+- Added regression tests for invalid argument vectors, multi-megabyte stdout/stderr output and normal bounded output. Existing stop-marker and timeout test doubles remain supported.
+- This change covers hunt_engine.py; the separate hunt_engine_v4.py entrypoint still requires parity review and the Windows process-tree path still requires Windows CI qualification.
