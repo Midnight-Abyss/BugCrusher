@@ -112,3 +112,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Replaced the legacy `hunt_engine_v4.py` blocking `subprocess.run` wrapper with monitored `Popen` execution in a dedicated process group/session, matching the primary engine's cooperative kill-switch polling and timeout termination behavior.
 - Process groups are terminated and escalated on timeout or when the shared stop marker activates. Timeouts must now be finite, positive and no greater than 300 seconds; booleans, NaN, infinity, `None` and larger values fail before process creation.
 - Added regression coverage for in-flight kill-marker cancellation and invalid timeout rejection in the legacy engine. Windows process-tree containment still requires a Windows-specific qualification run; this does not claim OS-level network enforcement.
+
+
+## Hunt subprocess descriptor isolation (2026-12-15)
+
+- The v4 hunt engine now redirects child stdin to DEVNULL and explicitly closes inherited file descriptors when launching monitored subprocesses. This reduces accidental terminal interaction and prevents unrelated parent descriptors from leaking into scanner/tool processes.
+- Added a deterministic regression asserting stdin, close_fds and shell=False launch properties.
+- Process-group cancellation remains platform-dependent. Windows descendant-process containment is still not qualified by this change and remains an explicit release gate.
