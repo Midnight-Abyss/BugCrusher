@@ -1,6 +1,7 @@
 import unittest
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from scope_guard import (
     ACKNOWLEDGEMENT,
@@ -57,6 +58,12 @@ class ScopeGuardTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 require_execution_enabled(env)
 
+    def test_marker_file_verification_errors_fail_closed(self):
+        env = {"BUGCRUSHER_KILL_SWITCH_FILE": "/protected/STOP"}
+        with patch("scope_guard.os.lstat", side_effect=PermissionError("denied")):
+            with self.assertRaisesRegex(PermissionError, "could not be verified"):
+                require_execution_enabled(env)
+
     def test_exact_domain_and_subdomains_are_in_scope(self):
         allowed = {"example.com"}
         self.assertTrue(is_authorized_target("example.com", allowed))
@@ -94,7 +101,6 @@ class ScopeGuardTests(unittest.TestCase):
         self.assertEqual(require_authorized_target("api.example.com", env), "api.example.com")
         with self.assertRaises(PermissionError):
             require_authorized_target("attacker.test", env)
-
 
     def test_authorized_urls_require_https_and_in_scope_dns_host(self):
         env = {
@@ -154,7 +160,6 @@ class ScopeGuardTests(unittest.TestCase):
             "BUGCRUSHER_BROWSER_CREDENTIAL_ACK": BROWSER_ACKNOWLEDGEMENT,
         })
 
-
     def test_physical_security_workflows_require_separate_approval(self):
         with self.assertRaises(PermissionError):
             require_physical_tests({})
@@ -162,7 +167,6 @@ class ScopeGuardTests(unittest.TestCase):
             "BUGCRUSHER_ENABLE_PHYSICAL_TESTS": "true",
             "BUGCRUSHER_PHYSICAL_TEST_ACK": PHYSICAL_ACKNOWLEDGEMENT,
         })
-
 
     def test_domain_normalization_rejects_multiple_trailing_root_dots(self):
         for target in ("example.com..", "example.com..."):
