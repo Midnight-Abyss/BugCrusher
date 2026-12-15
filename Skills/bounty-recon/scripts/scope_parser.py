@@ -6,6 +6,7 @@ Parses HackerOne + Bugcrowd program scopes from API/JSON responses.
 
 import argparse
 import json
+import math
 import os
 import re
 from datetime import datetime
@@ -16,6 +17,9 @@ H1_API = "https://api.hackerone.com/v1"
 BC_API = "https://bugcrowd.com"
 MAX_PROVIDER_RESPONSE_BYTES = 2 * 1024 * 1024
 PROVIDER_RESPONSE_CHUNK_BYTES = 64 * 1024
+MAX_PROVIDER_ASSETS = 10_000
+MAX_PROVIDER_FIELD_CHARS = 4_096
+MAX_PROVIDER_REWARD_SEVERITY_CHARS = 64
 _ASSET_TYPES = ("api", "web", "mobile", "code", "infrastructure")
 
 
@@ -40,6 +44,19 @@ def _valid_program_handle(handle: str) -> bool:
 
 def _is_object_list(value) -> bool:
     return isinstance(value, list) and all(isinstance(item, dict) for item in value)
+
+
+def _bounded_provider_text(value, maximum: int) -> bool:
+    return isinstance(value, str) and len(value) <= maximum
+
+
+def _valid_reward_amount(value) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+    )
 
 
 class _ProviderResponseError(Exception):
@@ -108,7 +125,12 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
             return _malformed(result)
         scopes = attrs.get("structured_scopes", [])
         rewards = attrs.get("reward_ranges", [])
-        if not _is_object_list(scopes) or not _is_object_list(rewards):
+        if (
+            not _is_object_list(scopes)
+            or not _is_object_list(rewards)
+            or len(scopes) > MAX_PROVIDER_ASSETS
+            or len(rewards) > MAX_PROVIDER_ASSETS
+        ):
             return _malformed(result)
 
         parsed_assets = {name: [] for name in _ASSET_TYPES}
@@ -118,7 +140,11 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
             identifier = asset.get("asset_identifier", "")
             asset_type = asset.get("asset_type", "")
             eligible = asset.get("eligible_for_submission", True)
-            if not isinstance(identifier, str) or not isinstance(asset_type, str) or not isinstance(eligible, bool):
+            if (
+                not _bounded_provider_text(identifier, MAX_PROVIDER_FIELD_CHARS)
+                or not _bounded_provider_text(asset_type, 128)
+                or not isinstance(eligible, bool)
+            ):
                 return _malformed(result)
             category = asset_type.lower()
             if not eligible:
@@ -136,12 +162,16 @@ def parse_hackerone(handle: str, api_key: str = None) -> dict:
 
         for tier in rewards:
             severity = tier.get("severity", "")
-            if not isinstance(severity, str):
+            minimum = tier.get("min_award", 0)
+            maximum = tier.get("max_award", 0)
+            if (
+                not _bounded_provider_text(severity, MAX_PROVIDER_REWARD_SEVERITY_CHARS)
+                or not _valid_reward_amount(minimum)
+                or not _valid_reward_amount(maximum)
+                or minimum > maximum
+            ):
                 return _malformed(result)
-            parsed_rewards[severity.lower()] = {
-                "min": tier.get("min_award", 0),
-                "max": tier.get("max_award", 0),
-            }
+            parsed_rewards[severity.lower()] = {"min": minimum, "max": maximum}
 
         activity = attrs.get("last_activity_at")
         bounty = attrs.get("offers_bounties", True)
@@ -184,7 +214,7 @@ def parse_bugcrowd(handle: str) -> dict:
         if not isinstance(payload, dict):
             return _malformed(result)
         targets = payload.get("targets", [])
-        if not _is_object_list(targets):
+        if not _is_object_list(targets) or len(targets) > MAX_PROVIDER_ASSETS:
             return _malformed(result)
 
         parsed_assets = {name: [] for name in _ASSET_TYPES}
@@ -193,7 +223,11 @@ def parse_bugcrowd(handle: str) -> dict:
             identifier = asset.get("url", "")
             category = asset.get("category", "")
             in_scope = asset.get("in_scope", True)
-            if not isinstance(identifier, str) or not isinstance(category, str) or not isinstance(in_scope, bool):
+            if (
+                not _bounded_provider_text(identifier, MAX_PROVIDER_FIELD_CHARS)
+                or not _bounded_provider_text(category, 128)
+                or not isinstance(in_scope, bool)
+            ):
                 return _malformed(result)
             normalized_category = category.lower()
             if not in_scope:
