@@ -124,8 +124,10 @@ def require_authorized_url(value: str, environ=None) -> str:
         raise ValueError("Target URL is malformed.") from exc
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
         raise ValueError("Only absolute HTTP(S) URLs are accepted.")
-    if parsed.username or parsed.password or parsed.fragment:
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc or parsed.fragment:
         raise ValueError("URL credentials and fragments are not accepted.")
+    if parsed.netloc.endswith(":"):
+        raise ValueError("URL authority must not contain an empty port delimiter.")
     expected_port = 443 if parsed.scheme.lower() == "https" else 80
     if port is not None and port != expected_port:
         raise ValueError("Non-standard URL ports require a separate reviewed scope policy.")
