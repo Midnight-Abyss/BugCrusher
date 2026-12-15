@@ -207,3 +207,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Fixed the missing regular-expression import used by the HackerOne/Bugcrowd program-handle validator. Without it, validation raised NameError before the parser could return its intended invalid-handle result.
 - Expanded regression coverage for non-string handles, path/query delimiters, percent-encoded separators, overlong handles, and accepted platform slug characters.
 - Invalid handles are rejected before either platform HTTP client is called.
+
+## Implementation update — 2026-12-15 (scope provider failure semantics)
+
+- HackerOne and Bugcrowd non-success HTTP responses now produce explicit provider-status errors instead of returning an apparently successful empty scope.
+- Provider exceptions expose only the exception class, not raw exception text that may contain request or environment details.
+- Regression tests cover HTTP 403 and sanitized timeout failures for both adapters. These tests use mocks; no provider API requests are made in CI.
