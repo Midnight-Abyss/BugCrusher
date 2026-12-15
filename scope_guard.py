@@ -106,6 +106,12 @@ def require_authorized_url(value: str, environ=None) -> str:
     require_execution_enabled(environ)
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Target URL must be a non-empty absolute HTTP(S) URL.")
+    # urllib.parse.urlsplit strips some ASCII controls and treats backslashes
+    # differently from browser URL parsers. Reject these ambiguous inputs
+    # before parsing so the authorization check and eventual client cannot
+    # silently operate on different canonical URLs.
+    if any(ord(char) <= 0x20 or ord(char) == 0x7F for char in value) or "\\" in value:
+        raise ValueError("Target URL must not contain control characters, whitespace or backslashes.")
     try:
         parsed = urlsplit(value.strip())
         port = parsed.port
