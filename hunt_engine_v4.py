@@ -103,9 +103,11 @@ class BugCrusher:
         try:
             process = subprocess.Popen(
                 args,
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE if capture else None,
                 stderr=subprocess.PIPE if capture else None,
                 shell=False,
+                close_fds=True,
                 start_new_session=(os.name != "nt"),
                 creationflags=(getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0),
             )
