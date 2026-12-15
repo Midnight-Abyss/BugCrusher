@@ -173,3 +173,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Win32 API signatures are explicitly declared to preserve pointer-width handles on 64-bit Windows. Assignment failure terminates the launched child and fails closed.
 - Added native Windows regressions for descendant cleanup both when the parent exits normally and when the command times out, across both engine entrypoints.
 - **Containment boundary:** assignment occurs immediately after `Popen` returns; because standard `subprocess.Popen` does not expose a suspended primary-thread handle, this implementation cannot eliminate the very small pre-assignment child-spawn race. A descendant that escapes before assignment is not proven contained. Stronger race-free containment requires a suspended native process-creation path or a Windows launcher that assigns the process to a Job Object before resuming it. Nested-job restrictions imposed by the host may also cause assignment to fail; the engine fails closed in that case.
+
+## Validation follow-up — 2026-12-15 (Windows process-tree tests)
+
+- The first descendant-survival test used a one-second marker delay, shorter than the engine's bounded pipe-drain grace period, so the grandchild could finish before cleanup was invoked. Increased the test child lifetime to three seconds so the assertion measures containment rather than test scheduling.
+- Closed stdout/stderr pipe objects after reader shutdown to eliminate Windows ResourceWarnings and ensure handle cleanup on normal completion and cancellation.
+- Re-run native Windows CI on the new exact branch HEAD; earlier Job Object test results are not accepted as passing.
