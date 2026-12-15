@@ -159,3 +159,10 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 ### Subprocess cancellation cleanup
 
 - Added explicit reader-thread shutdown on output overflow, timeout and kill-switch cancellation for both hunt-engine entrypoints. The process group is force-killed if inherited output pipes remain open after graceful termination, and reader threads receive a final bounded join.
+
+
+## Implementation update — 2026-12-15 (native Windows subprocess qualification)
+
+- Added a dedicated `windows-latest` CI job for both active hunt-engine subprocess wrappers.
+- Native Windows regression tests exercise real child processes for bounded stdout/stderr capture, normal bounded output, and timeout termination. Both engine entrypoints are covered.
+- This qualifies parent-process capture and timeout behavior on the Windows runner. It does not prove reliable termination of arbitrary detached descendants or Job Object containment; those remain explicit process-tree hardening work.
