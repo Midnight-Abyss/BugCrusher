@@ -77,9 +77,23 @@ if os.name == "nt":
     _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
     _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
 
+    def _windows_kernel32():
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.argtypes = [wintypes.LPVOID, wintypes.LPCWSTR]
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.LPVOID, wintypes.DWORD]
+        kernel32.SetInformationJobObject.restype = wintypes.BOOL
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+        kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.TerminateJobObject.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        return kernel32
+
     def _create_windows_job():
         """Create a kill-on-close Job Object for subprocess tree containment."""
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32 = _windows_kernel32()
         kernel32.CreateJobObjectW.restype = wintypes.HANDLE
         job = kernel32.CreateJobObjectW(None, None)
         if not job:
@@ -96,7 +110,7 @@ if os.name == "nt":
         return job
 
     def _assign_windows_job(process, job):
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32 = _windows_kernel32()
         if not kernel32.AssignProcessToJobObject(job, wintypes.HANDLE(int(process._handle))):
             error = ctypes.get_last_error()
             try:
@@ -144,7 +158,7 @@ class BugCrusher:
         """Terminate the complete child process group, escalating when needed."""
         if os.name == "nt" and getattr(process, "_bugcrusher_job_handle", None):
             job = process._bugcrusher_job_handle
-            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32 = _windows_kernel32()
             if not kernel32.TerminateJobObject(job, 1):
                 raise ctypes.WinError(ctypes.get_last_error())
             try:
@@ -324,11 +338,11 @@ class BugCrusher:
                     continue
         except PermissionError:
             if windows_job is not None:
-                ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(windows_job)
+                _windows_kernel32().CloseHandle(windows_job)
             raise
         except (ValueError, RuntimeError, subprocess.TimeoutExpired, subprocess.SubprocessError, OSError) as exc:
             if windows_job is not None:
-                ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(windows_job)
+                _windows_kernel32().CloseHandle(windows_job)
             print(f"[!] Subprocess error: {type(exc).__name__}")
             return None
 
