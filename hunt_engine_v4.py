@@ -107,7 +107,7 @@ class BugCrusher:
             or any(
                 not isinstance(argument, str)
                 or not argument
-                or "\\x00" in argument
+                or "\x00" in argument
                 or len(argument) > 4096
                 for argument in args
             )
